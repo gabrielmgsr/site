@@ -403,7 +403,7 @@ if (photoFileInput && photoDateInput) {
     });
 }
 
-// --- ENVIO DIRETO PARA O FIRESTORE ---
+// --- ENVIO DIRETO PARA O FIRESTORE (SUPORTA 1 OU VÁRIAS FOTOS) ---
 const form = document.getElementById('photo-form');
 const submitBtn = form.querySelector('button[type="submit"]');
 
@@ -417,38 +417,73 @@ form.addEventListener('submit', async function (e) {
     }
 
     const fileInput = document.getElementById('photo-file');
-    const dateInput = document.getElementById('photo-date').value;
+    const fallbackDate = document.getElementById('photo-date').value;
     const descInput = document.getElementById('photo-desc').value.trim();
-    const file = fileInput.files[0];
+    const files = Array.from(fileInput.files || []);
 
-    if (!file) return;
+    if (files.length === 0) return;
 
     submitBtn.disabled = true;
-    submitBtn.innerText = 'Comprimindo e enviando...';
+    let savedCount = 0;
+    const failedNames = [];
 
     try {
-        let compressedBase64 = await compressImage(file, 800, 0.7);
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            submitBtn.innerText = files.length > 1
+                ? `Enviando ${i + 1} de ${files.length}...`
+                : 'Comprimindo e enviando...';
 
-        if (compressedBase64.length > 700000) {
-            compressedBase64 = await compressImage(file, 600, 0.55);
+            try {
+                let compressedBase64 = await compressImage(file, 800, 0.7);
+
+                if (compressedBase64.length > 700000) {
+                    compressedBase64 = await compressImage(file, 600, 0.55);
+                }
+
+                if (compressedBase64.length > 950000) {
+                    throw new Error('A foto ficou grande demais mesmo após compressão. Tente outra imagem.');
+                }
+
+                const detectedDate = await detectPhotoDate(file);
+                const photoDate = detectedDate || fallbackDate;
+
+                const docTimestamp = firebase.firestore.Timestamp.fromMillis(Date.now() + i);
+
+                await db.collection('momentos').add({
+                    image: compressedBase64,
+                    date: photoDate,
+                    desc: descInput,
+                    timestamp: docTimestamp
+                });
+
+                savedCount++;
+            } catch (fileErr) {
+                console.error(`Erro ao enviar "${file.name}":`, fileErr);
+                failedNames.push(file.name);
+            }
         }
 
-        if (compressedBase64.length > 950000) {
-            throw new Error('A foto ficou grande demais mesmo após compressão. Tente outra imagem.');
+        if (savedCount > 0) {
+            form.reset();
+            if (failedNames.length === 0) {
+                showFeedback(
+                    'add',
+                    savedCount > 1 ? `${savedCount} momentos adicionados!` : 'Momento adicionado!',
+                    savedCount > 1
+                        ? 'Todas as fotos selecionadas entraram na galeria.'
+                        : 'Mais uma lembrança especial entrou na galeria.'
+                );
+            } else {
+                showFeedback(
+                    'add',
+                    `${savedCount} de ${files.length} enviadas`,
+                    `Não foi possível enviar: ${failedNames.join(', ')}.`
+                );
+            }
+        } else {
+            showFeedback('delete', 'Erro ao enviar', 'Nenhuma foto pôde ser enviada.');
         }
-
-        await db.collection('momentos').add({
-            image: compressedBase64,
-            date: dateInput,
-            desc: descInput,
-            timestamp: firebase.firestore.FieldValue.serverTimestamp()
-        });
-
-        form.reset();
-        showFeedback('add', 'Momento adicionado!', 'Mais uma lembrança especial entrou na galeria.');
-    } catch (error) {
-        console.error('Erro ao salvar no Firestore:', error);
-        showFeedback('delete', 'Erro ao enviar', error.message);
     } finally {
         submitBtn.disabled = false;
         submitBtn.innerText = 'Enviar para o Site';
