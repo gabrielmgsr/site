@@ -1,5 +1,3 @@
-const { timestampAdd } = require("firebase/firestore/pipelines");
-
 const firebaseConfig = {
     apiKey: "AIzaSyBNUAn70ge_y1dIuT6MUorR26llwRZrbc0",
     authDomain: "site-7386d.firebaseapp.com",
@@ -390,22 +388,6 @@ async function detectPhotoDate(file) {
     return '';
 }
 
-async function buildSelectedPhotosList(files) {
-    const fileArray = Array.from(files || []);
-
-    return Promise.all(
-        fileArray.map(async (file, index) => {
-            const detectedDate = await detectPhotoDate(file);
-            return {
-                id: `${Date.now()}-${index}`,
-                file,
-                date: detectedDate || '',
-                desc: ''
-            };
-        })
-    );
-}
-
 const photoFileInput = document.getElementById('photo-file');
 const photoDateInput = document.getElementById('photo-date');
 
@@ -421,7 +403,7 @@ if (photoFileInput && photoDateInput) {
     });
 }
 
-// --- ENVIO DIRETO PARA O FIRESTORE ---
+// --- ENVIO DIRETO PARA O FIRESTORE (SUPORTA 1 OU VÁRIAS FOTOS) ---
 const form = document.getElementById('photo-form');
 const submitBtn = form.querySelector('button[type="submit"]');
 
@@ -435,64 +417,73 @@ form.addEventListener('submit', async function (e) {
     }
 
     const fileInput = document.getElementById('photo-file');
-    const dateInput = document.getElementById('photo-date').value;
+    const fallbackDate = document.getElementById('photo-date').value;
     const descInput = document.getElementById('photo-desc').value.trim();
-    const file = fileInput.files[0];
+    const files = Array.from(fileInput.files || []);
 
-    if (file.lenght === 0) return;
+    if (files.length === 0) return;
 
     submitBtn.disabled = true;
     let savedCount = 0;
     const failedNames = [];
 
     try {
-        for (let i = 0; i < files.lenght; i++){
+        for (let i = 0; i < files.length; i++) {
             const file = files[i];
-            submitBtn.innerText = files.lenght > 1
+            submitBtn.innerText = files.length > 1
                 ? `Enviando ${i + 1} de ${files.length}...`
-                : `Comprimindo e enviando...`;
+                : 'Comprimindo e enviando...';
 
-                try {
-                    let compressedBase64 = await compressImage(file, 800, 0.7);
+            try {
+                let compressedBase64 = await compressImage(file, 800, 0.7);
 
-                    if (compressedBase64.length > 700000) {
-                        compressedBase64 = await compressImage(file, 600, 0.55);
-                    }
-
-                    if (compressedBase64.length > 950000) {
-                        throw new Error('A foto ficou grande demais mesmo após compressão. Tente outra imagem.');
-                    }
-
-                    const detectedDate = await detectPhotoDate(file);
-                    const photoDate = detectedDate || fallbackDate;
-
-                    const docTimestamp = firebase.firestone.Timestap.fromMillis(Date.now() + 1);
-
-                    await db.collection('momentos').add({
-                        image: compressedBase64,
-                        date: photoDate,
-                        desc: descInput,
-                        timestamp: docTimestamp
-                    });
-
-                        savedCount++;
-                } catch (fileErr){
-                    console.error(`Erro ao enviar "${}"`)
+                if (compressedBase64.length > 700000) {
+                    compressedBase64 = await compressImage(file, 600, 0.55);
                 }
-                
 
+                if (compressedBase64.length > 950000) {
+                    throw new Error('A foto ficou grande demais mesmo após compressão. Tente outra imagem.');
+                }
+
+                const detectedDate = await detectPhotoDate(file);
+                const photoDate = detectedDate || fallbackDate;
+
+                const docTimestamp = firebase.firestore.Timestamp.fromMillis(Date.now() + i);
+
+                await db.collection('momentos').add({
+                    image: compressedBase64,
+                    date: photoDate,
+                    desc: descInput,
+                    timestamp: docTimestamp
+                });
+
+                savedCount++;
+            } catch (fileErr) {
+                console.error(`Erro ao enviar "${file.name}":`, fileErr);
+                failedNames.push(file.name);
+            }
         }
-            
 
-    }
-
-
-
-        form.reset();
-        showFeedback('add', 'Momento adicionado!', 'Mais uma lembrança especial entrou na galeria.');
-    } catch (error) {
-        console.error('Erro ao salvar no Firestore:', error);
-        showFeedback('delete', 'Erro ao enviar', error.message);
+        if (savedCount > 0) {
+            form.reset();
+            if (failedNames.length === 0) {
+                showFeedback(
+                    'add',
+                    savedCount > 1 ? `${savedCount} momentos adicionados!` : 'Momento adicionado!',
+                    savedCount > 1
+                        ? 'Todas as fotos selecionadas entraram na galeria.'
+                        : 'Mais uma lembrança especial entrou na galeria.'
+                );
+            } else {
+                showFeedback(
+                    'add',
+                    `${savedCount} de ${files.length} enviadas`,
+                    `Não foi possível enviar: ${failedNames.join(', ')}.`
+                );
+            }
+        } else {
+            showFeedback('delete', 'Erro ao enviar', 'Nenhuma foto pôde ser enviada.');
+        }
     } finally {
         submitBtn.disabled = false;
         submitBtn.innerText = 'Enviar para o Site';
