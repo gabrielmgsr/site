@@ -383,7 +383,7 @@ body {
 }
 
 .confirm-delete-box h3 {
-    color: #ff6b81;
+    color: #cc1b35;
     font-size: 1.25rem;
     margin-bottom: 8px;
     padding-right: 32px;
@@ -421,8 +421,8 @@ footer {
     border: 1px solid #323238;
 }
 
-.btn-delete-confirm {
-    background: #ff4757;
+#confirm-delete-yes {
+    background: #ff3745;
     color: #ffffff;
     border: none;
     border-radius: 8px;
@@ -434,11 +434,11 @@ footer {
     transition: background 0.2s ease, opacity 0.2s ease;
 }
 
-.btn-delete-confirm:hover:not(:disabled) {
+#confirm-delete-yes:hover:not(:disabled) {
     background: #e63946;
 }
 
-.btn-delete-confirm:disabled {
+#confirm-delete-yes:disabled {
     opacity: 0.65;
     cursor: not-allowed;
 }
