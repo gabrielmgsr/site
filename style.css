@@ -516,6 +516,102 @@ footer {
     animation: floatUpHeart 1.3s ease-out forwards;
 }
 
+/* área principal do caléndario */
+.calendar-section{
+    max-width: 700px;
+    margin: 30px auto;
+    padding: 25px;
+    background: #1a1a1e;
+    border: 1px solid 3323238;
+    border-radius: 16px;
+    color: e1e1e6;
+}
+
+/* Cabeçalho com título e navegação */
+.calendar-header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.calendar-header h2{
+    margin: 0 0 5px;
+}
+
+.calendar-header p{
+    margin: 0;
+    color: #a8a8b3;
+    font-size: 13px;
+}
+
+/* Navegação entre os meses */
+.calendar-navigation{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.calendar-navigation span{
+    font-weight: bold;
+    text-transform: capitalize;
+}
+
+.calendar-navigation button, 
+#close-day-modal {
+    width: 35px;
+    height: 35px;
+    border: none;
+    border-radius: 10px;
+    background: #25252b;
+    color: #ff6b81;
+    cursor: pointer;
+    font-size: 18px;
+}
+
+.calendar-navigation button:hover,
+#close-day-modal:hover {
+    background: #323238;
+}
+
+/* Botão para retornar ao mês atual */
+.today-button{
+    margin-bottom: 18px;
+    padding: 7px 14px;
+    border: 1px solid #ff6b81;
+    border-radius: 8px;
+    background: transparent;
+    color: #ff6b81;
+    cursor: pointer;
+}
+
+/* Nomes dos dias da semana */
+.calendar-weekdays,
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.calendar-weekdays{
+    margin-bottom: 10px;
+    text-align: center;
+    color: #a8a8b3;
+    font-size: 12px;
+}
+
+/* Cada espaço de um dia */
+
+.calendar-day{
+    position: relative;
+    min-height: 75px;
+    padding: 7px;
+    
+}
+
+
 @keyframes pulseHeart {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.18); }

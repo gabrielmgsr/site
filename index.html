@@ -77,6 +77,71 @@
         </form>
     </section>
 
+    <!-- Calendário mensal dos nossos momentos -->
+    <section class="calendar-section">
+        <div class="calendar-header">
+            <div>
+                <h2>Nossas Memórias</h2>
+                <p>Reviva momentos especiais de cada dia.</p>
+            </div>
+        
+
+        <!-- Navegação entre os meses -->
+         <div class="calendar-navigation">
+            <button type="button" id="prev-month" aria-label="Mês anterior">
+                &#10094;
+            </button>
+
+            <span id="calendar-month">Dezembro 2026</span>
+
+            <button type="button" id="next-month" aria-label="Próximo mês">
+                &#10095;
+            </button>
+         </div>
+        </div>
+
+        <!-- Botão para retornar mês atual -->
+        <button type="button" id="today-button" class="today-button">
+            Hoje
+        </button>
+
+        <!-- Dias de semana -->
+         <div class="calendar-weekdays">
+            <span>Dom</span>
+            <span>Seg</span>
+            <span>Ter</span>
+            <span>Qua</span>
+            <span>Qui</span>
+            <span>Sex</span>
+            <span>Sáb</span>
+         </div>
+
+        <div id="calendar-days" class="calendar-days"></div>
+    </section>
+
+    <!-- Janela que exibirá todas as fotos de um doa selecionado -->
+    <div id="day-modal" class="modal" aria-hidden="true">
+        <div class="modal-content day-modal-content">
+
+            <!-- Cabeçalho da galeria do dia -->
+             <div class="day-modal-header">
+                <div>
+                    <h2 id="day-modal-title">Momentos do dia</h2>
+                    <p id="day-modal-count">0 fotos</p>
+                </div>
+
+                <button type="button" id="close-day-modal" aria-label="Fechar">
+                    &times;
+                </button>
+             </div>
+
+             <!-- fotos do dia selecionado -->
+              <div id="day-photo-grid" class="gallery-grid"></div>
+
+        </div>
+
+    </div>
+
     <!-- Seção da Galeria de fotos -->
     <section class="gallery-section">
         <h2>Nossos Momentos</h2>
