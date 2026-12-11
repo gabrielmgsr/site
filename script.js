@@ -262,17 +262,19 @@ async function readPhotoDate(file) {
             reviveValues: false,
             mergeOutput: false
         });
-        return [
+        const date = [
             metadata?.exif?.DateTimeOriginal,
             metadata?.xmp?.DateTimeOriginal,
-            metadata?.exif?.CreateDate,
-            metadata?.xmp?.DateCreated,
-            metadata?.xmp?.CreateDate
-        ].map(parsePhotoMetadataDate).find(Boolean) || '';
+            metadata?.xmp?.DateCreated
+        ].map(parsePhotoMetadataDate).find(Boolean);
+        if (date) return { date, fromFilename: false };
     } catch (error) {
         console.warn('Não foi possível ler a data da foto:', error);
-        return '';
     }
+
+    const filenameDate = /^IMG-(\d{4})(\d{2})(\d{2})-WA\d+\.jpe?g$/i.exec(file.name);
+    const date = filenameDate ? parsePhotoMetadataDate(filenameDate.slice(1).join('-')) : '';
+    return { date, fromFilename: Boolean(date) };
 }
 
 function detectPhotoDate(file) {
@@ -295,13 +297,18 @@ photoFileInput.addEventListener('change', async () => {
     if (files.length === 0) return;
 
     photoDateStatus.textContent = 'Lendo a data das fotos…';
-    const dates = await Promise.all(files.map(detectPhotoDate));
+    const results = await Promise.all(files.map(detectPhotoDate));
     if (version !== photoSelectionVersion) return;
 
-    if (files.length === 1 && dates[0] && !photoDateInput.value) photoDateInput.value = dates[0];
-    const missing = dates.filter(date => !date).length;
+    if (files.length === 1 && results[0].date && !photoDateInput.value) photoDateInput.value = results[0].date;
+    const missing = results.filter(({ date }) => !date).length;
+    const fromFilename = results.filter((result) => result.fromFilename).length;
     photoDateStatus.textContent = missing === 0
-        ? 'Data original encontrada nos arquivos.'
+        ? fromFilename
+            ? files.length === 1
+                ? 'Data sugerida pelo nome do arquivo. Confira antes de enviar.'
+                : `${fromFilename} foto(s) usarão a data indicada no nome do arquivo.`
+            : 'Data original encontrada nos arquivos.'
         : missing === 1
             ? 'Informe a data para a foto sem data original.'
             : 'Informe uma data para as ' + missing + ' fotos sem data original.';
@@ -333,7 +340,7 @@ form.addEventListener('submit', async function (e) {
 
     try {
         const dates = await Promise.all(files.map(detectPhotoDate));
-        const uploadDates = dates.map((date) => files.length === 1 ? enteredDate || date : date || enteredDate);
+        const uploadDates = dates.map(({ date }) => files.length === 1 ? enteredDate || date : date || enteredDate);
         const missingIndex = uploadDates.indexOf('');
         if (missingIndex !== -1) {
             photoDateStatus.textContent = `Informe a data para a foto sem data original: ${files[missingIndex].name}.`;
