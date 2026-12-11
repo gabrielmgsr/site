@@ -272,8 +272,10 @@ async function readPhotoDate(file) {
         console.warn('Não foi possível ler a data da foto:', error);
     }
 
-    const filenameDate = /^IMG-(\d{4})(\d{2})(\d{2})-WA\d+\.jpe?g$/i.exec(file.name);
-    const date = filenameDate ? parsePhotoMetadataDate(filenameDate.slice(1).join('-')) : '';
+    const filenameDate = /^(?:IMG|PXL|DSC|Screenshot)[_-](\d{4})([-_]?)(\d{2})\2(\d{2})(?=[-_.])/i.exec(file.name);
+    const date = filenameDate
+        ? parsePhotoMetadataDate([filenameDate[1], filenameDate[3], filenameDate[4]].join('-'))
+        : '';
     return { date, fromFilename: Boolean(date) };
 }
 
@@ -283,41 +285,50 @@ function detectPhotoDate(file) {
 }
 
 const photoFileInput = document.getElementById('photo-file');
-const photoDateInput = document.getElementById('photo-date');
-const photoDateLabel = document.getElementById('photo-date-label');
+const photoDateFields = document.getElementById('photo-date-fields');
 const photoDateStatus = document.getElementById('photo-date-status');
+const form = document.getElementById('photo-form');
+const submitBtn = form.querySelector('button[type="submit"]');
 let photoSelectionVersion = 0;
+let photoDateInputs = [];
 
 photoFileInput.addEventListener('change', async () => {
     const version = ++photoSelectionVersion;
     const files = Array.from(photoFileInput.files);
-    photoDateInput.value = '';
-    photoDateLabel.textContent = files.length > 1 ? 'Data para fotos sem data original:' : 'Data da foto:';
+    photoDateInputs = [];
+    photoDateFields.replaceChildren();
     photoDateStatus.textContent = '';
+    submitBtn.disabled = files.length > 0;
     if (files.length === 0) return;
 
     photoDateStatus.textContent = 'Lendo a data das fotos…';
     const results = await Promise.all(files.map(detectPhotoDate));
     if (version !== photoSelectionVersion) return;
 
-    if (files.length === 1 && results[0].date && !photoDateInput.value) photoDateInput.value = results[0].date;
-    const missing = results.filter(({ date }) => !date).length;
-    const fromFilename = results.filter((result) => result.fromFilename).length;
-    photoDateStatus.textContent = missing === 0
-        ? fromFilename
-            ? files.length === 1
-                ? 'Data sugerida pelo nome do arquivo. Confira antes de enviar.'
-                : `${fromFilename} foto(s) usarão a data indicada no nome do arquivo.`
-            : 'Data original encontrada nos arquivos.'
-        : missing === 1
-            ? 'Informe a data para a foto sem data original.'
-            : 'Informe uma data para as ' + missing + ' fotos sem data original.';
+    photoDateInputs = results.map(({ date, fromFilename }, index) => {
+        const group = document.createElement('div');
+        group.className = 'input-group photo-date-field';
+        const input = document.createElement('input');
+        input.type = 'date';
+        input.id = `upload-photo-date-${index}`;
+        input.value = date;
+        input.required = true;
+        const label = document.createElement('label');
+        label.htmlFor = input.id;
+        label.textContent = files.length === 1 ? 'Data da foto' : files[index].name;
+        const source = document.createElement('small');
+        source.id = `${input.id}-source`;
+        source.textContent = fromFilename ? 'Sugestão pelo nome do arquivo' : date ? 'Data dos metadados' : 'Informe a data desta foto';
+        input.setAttribute('aria-describedby', source.id);
+        group.append(label, input, source);
+        photoDateFields.appendChild(group);
+        return input;
+    });
+    photoDateStatus.textContent = '';
+    submitBtn.disabled = false;
 });
 
 // --- ENVIO DIRETO PARA O FIRESTORE (SUPORTA 1 OU VÁRIAS FOTOS) ---
-const form = document.getElementById('photo-form');
-const submitBtn = form.querySelector('button[type="submit"]');
-
 form.addEventListener('submit', async function (e) {
     e.preventDefault();
 
@@ -327,27 +338,19 @@ form.addEventListener('submit', async function (e) {
         return;
     }
 
-    const enteredDate = photoDateInput.value;
     const descInput = document.getElementById('photo-desc').value.trim();
     const files = Array.from(photoFileInput.files);
+    const uploadDates = photoDateInputs.map((input) => input.value);
 
-    if (files.length === 0) return;
+    if (files.length === 0 || uploadDates.length !== files.length || uploadDates.includes('')) return;
 
     submitBtn.disabled = true;
     photoFileInput.disabled = true;
+    photoDateInputs.forEach((input) => { input.disabled = true; });
     let savedCount = 0;
     const failedNames = [];
 
     try {
-        const dates = await Promise.all(files.map(detectPhotoDate));
-        const uploadDates = dates.map(({ date }) => files.length === 1 ? enteredDate || date : date || enteredDate);
-        const missingIndex = uploadDates.indexOf('');
-        if (missingIndex !== -1) {
-            photoDateStatus.textContent = `Informe a data para a foto sem data original: ${files[missingIndex].name}.`;
-            photoDateInput.focus();
-            return;
-        }
-
         for (let i = 0; i < files.length; i++) {
             const file = files[i];
             submitBtn.innerText = files.length > 1
@@ -384,7 +387,8 @@ form.addEventListener('submit', async function (e) {
         if (savedCount > 0) {
             form.reset();
             photoSelectionVersion++;
-            photoDateLabel.textContent = 'Data da foto:';
+            photoDateInputs = [];
+            photoDateFields.replaceChildren();
             photoDateStatus.textContent = '';
             if (failedNames.length === 0) {
                 showFeedback(
@@ -407,6 +411,7 @@ form.addEventListener('submit', async function (e) {
     } finally {
         submitBtn.disabled = false;
         photoFileInput.disabled = false;
+        photoDateInputs.forEach((input) => { input.disabled = false; });
         submitBtn.innerText = 'Enviar para o Site';
     }
 });
