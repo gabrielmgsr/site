@@ -290,12 +290,12 @@ const photoDateStatus = document.getElementById('photo-date-status');
 const form = document.getElementById('photo-form');
 const submitBtn = form.querySelector('button[type="submit"]');
 let photoSelectionVersion = 0;
-let photoDateInputs = [];
+let selectedPhotos = [];
 
 photoFileInput.addEventListener('change', async () => {
     const version = ++photoSelectionVersion;
     const files = Array.from(photoFileInput.files);
-    photoDateInputs = [];
+    selectedPhotos = [];
     photoDateFields.replaceChildren();
     photoDateStatus.textContent = '';
     submitBtn.disabled = files.length > 0;
@@ -305,7 +305,8 @@ photoFileInput.addEventListener('change', async () => {
     const results = await Promise.all(files.map(detectPhotoDate));
     if (version !== photoSelectionVersion) return;
 
-    photoDateInputs = results.map(({ date, fromFilename }, index) => {
+    selectedPhotos = results.map(({ date, fromFilename }, index) => {
+        const file = files[index];
         const group = document.createElement('div');
         group.className = 'input-group photo-date-field';
         const input = document.createElement('input');
@@ -315,14 +316,31 @@ photoFileInput.addEventListener('change', async () => {
         input.required = true;
         const label = document.createElement('label');
         label.htmlFor = input.id;
-        label.textContent = files.length === 1 ? 'Data da foto' : files[index].name;
+        label.textContent = file.name;
         const source = document.createElement('small');
         source.id = `${input.id}-source`;
         source.textContent = fromFilename ? 'Sugestão pelo nome do arquivo' : date ? 'Data dos metadados' : 'Informe a data desta foto';
         input.setAttribute('aria-describedby', source.id);
-        group.append(label, input, source);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn-lock';
+        remove.textContent = 'Remover da seleção';
+        remove.setAttribute('aria-label', `Remover ${file.name} da seleção`);
+        const entry = { file, input, remove };
+        remove.addEventListener('click', () => {
+            const position = selectedPhotos.indexOf(entry);
+            selectedPhotos.splice(position, 1);
+            group.remove();
+            const remaining = selectedPhotos.length;
+            photoDateStatus.textContent = remaining === 1 ? '1 foto selecionada.' : `${remaining} fotos selecionadas.`;
+            submitBtn.disabled = remaining === 0;
+            if (remaining === 0) photoFileInput.value = '';
+            const next = selectedPhotos[position] || selectedPhotos[position - 1];
+            (next?.remove || photoFileInput).focus();
+        });
+        group.append(label, input, source, remove);
         photoDateFields.appendChild(group);
-        return input;
+        return entry;
     });
     photoDateStatus.textContent = '';
     submitBtn.disabled = false;
@@ -339,22 +357,21 @@ form.addEventListener('submit', async function (e) {
     }
 
     const descInput = document.getElementById('photo-desc').value.trim();
-    const files = Array.from(photoFileInput.files);
-    const uploadDates = photoDateInputs.map((input) => input.value);
+    const uploads = selectedPhotos.map(({ file, input }) => ({ file, date: input.value }));
 
-    if (files.length === 0 || uploadDates.length !== files.length || uploadDates.includes('')) return;
+    if (uploads.length === 0 || uploads.some(({ date }) => !date)) return;
 
     submitBtn.disabled = true;
     photoFileInput.disabled = true;
-    photoDateInputs.forEach((input) => { input.disabled = true; });
+    selectedPhotos.forEach(({ input, remove }) => { input.disabled = remove.disabled = true; });
     let savedCount = 0;
     const failedNames = [];
 
     try {
-        for (let i = 0; i < files.length; i++) {
-            const file = files[i];
-            submitBtn.innerText = files.length > 1
-                ? `Enviando ${i + 1} de ${files.length}...`
+        for (let i = 0; i < uploads.length; i++) {
+            const { file, date } = uploads[i];
+            submitBtn.innerText = uploads.length > 1
+                ? `Enviando ${i + 1} de ${uploads.length}...`
                 : 'Comprimindo e enviando...';
 
             try {
@@ -372,7 +389,7 @@ form.addEventListener('submit', async function (e) {
 
                 await db.collection('momentos').add({
                     image: compressedBase64,
-                    date: uploadDates[i],
+                    date,
                     desc: descInput,
                     timestamp: docTimestamp
                 });
@@ -387,7 +404,7 @@ form.addEventListener('submit', async function (e) {
         if (savedCount > 0) {
             form.reset();
             photoSelectionVersion++;
-            photoDateInputs = [];
+            selectedPhotos = [];
             photoDateFields.replaceChildren();
             photoDateStatus.textContent = '';
             if (failedNames.length === 0) {
@@ -401,7 +418,7 @@ form.addEventListener('submit', async function (e) {
             } else {
                 showFeedback(
                     'add',
-                    `${savedCount} de ${files.length} enviadas`,
+                    `${savedCount} de ${uploads.length} enviadas`,
                     `Não foi possível enviar: ${failedNames.join(', ')}.`
                 );
             }
@@ -411,7 +428,7 @@ form.addEventListener('submit', async function (e) {
     } finally {
         submitBtn.disabled = false;
         photoFileInput.disabled = false;
-        photoDateInputs.forEach((input) => { input.disabled = false; });
+        selectedPhotos.forEach(({ input, remove }) => { input.disabled = remove.disabled = false; });
         submitBtn.innerText = 'Enviar para o Site';
     }
 });
