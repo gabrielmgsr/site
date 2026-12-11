@@ -820,60 +820,6 @@ footer {
     outline-offset: 2px;
 }
 
-.music-panel {
-    max-height: min(50vh, 345px);
-    overflow-y: auto;
-    margin-top: 8px;
-}
-
-.music-panel summary {
-    cursor: pointer;
-    color: #ffc5d5;
-}
-
-.music-panel[open] summary {
-    margin-bottom: 8px;
-}
-
-#music-editor {
-    min-width: 0;
-    border: 0;
-}
-
-#music-upload {
-    display: grid;
-    gap: 5px;
-}
-
-#music-list {
-    display: grid;
-    gap: 7px;
-    list-style: none;
-    margin-top: 8px;
-}
-
-#music-list form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-}
-
-#music-list input {
-    flex: 1 0 100%;
-    min-width: 0;
-    padding: 7px;
-    border: 1px solid #805066;
-    border-radius: 6px;
-    background: #1a151c;
-    color: inherit;
-    font-size: 1rem;
-}
-
-#music-status:not(:empty) {
-    margin-top: 8px;
-    overflow-wrap: anywhere;
-}
-
 /* Conteudo da janela de fotos */
 .day-modal-content{
     max-width: 850px;

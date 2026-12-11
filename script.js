@@ -2,7 +2,6 @@ const firebaseConfig = {
     apiKey: "AIzaSyBNUAn70ge_y1dIuT6MUorR26llwRZrbc0",
     authDomain: "site-7386d.firebaseapp.com",
     projectId: "site-7386d",
-    storageBucket: "site-7386d.firebasestorage.app",
     messagingSenderId: "496420926203",
     appId: "1:496420926203:web:afda39fdfd27853e68765e",
     measurementId: "G-PTKVP8LZ4T"
