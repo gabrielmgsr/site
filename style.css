@@ -603,12 +603,94 @@ footer {
 }
 
 /* Cada espaço de um dia */
-
 .calendar-day{
     position: relative;
     min-height: 75px;
     padding: 7px;
-    
+    border: 1px solid #323238;
+    border-radius: 9px;
+    background: #25252b;
+    color: #e1e1e6;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Efeito ao passar o mouse */
+.calendar-day:hover{
+    border-color: #ff6b81;
+    background: #303038;
+}
+
+/* Dias que nao pertence ao mês exibido */
+.calendar-day{
+    opacity: 0.35;
+}
+
+/* Destacar o dia atual */
+.calendar-day.today{
+    border-color: #ff6b81;
+}
+
+/* Número do dia */
+.calendar-day-number{
+    font-size: 13px;
+    font-weight: bold;
+}
+
+/* Miniatura da primeira foto do dia */
+.calendar-thumbnail{
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #ff6b81;
+}
+
+/* Mostrar a quantidade de fotos do dia */
+.calendar-photo-count{
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 3px;
+    border-radius: 20px;
+    background: #ff6b81;
+    color: #121214;
+    font-size: 10px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Conteudo da janela de fotos */
+.day-modal-content{
+    max-width: 850px;
+    max-height: 85vh;
+    overflow-y: auto;
+}
+
+/* Cabeçalho da janela */
+.day-modal-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.day-modal-header h2{
+    margin: 0 0 5px;
+}
+
+.day-modal-header p{
+    margin: 0;
+    color: #a8a8b3;
+    font-size: 13px;
 }
 
 
@@ -645,5 +727,30 @@ footer {
     .counter-section, .admin-section {
         margin: 20px 14px;
         padding: 20px;
+    }
+
+    .calendar-section{
+        padding: 15px;
+        margin: 20px 10px;
+    }
+
+    .calendar-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .calendar-days,
+    .calendar-weekdays {
+        gap: 4px;
+    }
+
+    .calendar-day {
+        min-height: 60px;
+        padding: 4px;
+    }
+
+    .calendar-thumbnail {
+        width: 25px;
+        height: 25px;
     }
 }
