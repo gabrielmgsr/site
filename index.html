@@ -66,8 +66,9 @@
                 <input type="file" id="photo-file" accept="image/*" multiple required>
             </div>
             <div class="input-group">
-                <label for="photo-date">Data:</label>
-                <input type="date" id="photo-date" required>
+                <label for="photo-date" id="photo-date-label">Data da foto:</label>
+                <input type="date" id="photo-date" aria-describedby="photo-date-status">
+                <small id="photo-date-status" role="status"></small>
             </div>
             <div class="input-group">
                 <label for="photo-desc">Descrição:</label>
@@ -254,6 +255,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
     <script src="script.js"></script>
     <script src="music.js"></script>
 </body>

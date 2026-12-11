@@ -243,173 +243,69 @@ function compressImage(file, maxWidth = 800, quality = 0.7) {
     });
 }
 
-// --- EXTRAIR DATA DA FOTO (QUALQUER EXTENSÃO + EXIF JPEG/TIFF + FALLBACK LASTMODIFIED) ---
-function formatDateToInput(dateObj) {
-    if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) {
-        return '';
-    }
-    const year = dateObj.getFullYear();
-    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-    const day = String(dateObj.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+// --- DATA ORIGINAL DA FOTO ---
+function parsePhotoMetadataDate(value) {
+    if (typeof value !== 'string') return '';
+    const parts = /^(\d{4})[:-](\d{2})[:-](\d{2})(?=$|[T\s])/.exec(value.trim());
+    if (!parts || parts[1] === '0000') return '';
+    const date = parts.slice(1).join('-');
+    const parsed = new Date(date + 'T00:00:00Z');
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : '';
 }
 
-function parseExifDateString(exifStr) {
-    if (typeof exifStr !== 'string') return '';
-    const match = exifStr.trim().match(/^(\d{4})[:\-](\d{2})[:\-](\d{2})/);
-    if (!match) return '';
-    return `${match[1]}-${match[2]}-${match[3]}`;
-}
+const photoDateReads = new WeakMap();
 
-function parseTiffDateFromBuffer(buffer, tiffStart) {
-    const view = new DataView(buffer);
-    if (tiffStart + 8 > view.byteLength) return '';
-
-    const endian = view.getUint16(tiffStart, false);
-    const littleEndian = endian === 0x4949;
-    if (!littleEndian && endian !== 0x4D4D) return '';
-
-    const ifd0Offset = view.getUint32(tiffStart + 4, littleEndian);
-    let exifSubIfdOffset = null;
-    let ifd0Date = '';
-
-    const readAscii = (strOffset, maxLen) => {
-        let out = '';
-        for (let i = 0; i < maxLen && strOffset + i < view.byteLength; i++) {
-            const code = view.getUint8(strOffset + i);
-            if (code === 0) break;
-            out += String.fromCharCode(code);
-        }
-        return out;
-    };
-
-    const parseIfd = (ifdRelOffset) => {
-        const dirStart = tiffStart + ifdRelOffset;
-        if (dirStart + 2 > view.byteLength) return '';
-        const entries = view.getUint16(dirStart, littleEndian);
-
-        for (let i = 0; i < entries; i++) {
-            const entryOffset = dirStart + 2 + i * 12;
-            if (entryOffset + 12 > view.byteLength) break;
-
-            const tag = view.getUint16(entryOffset, littleEndian);
-            const type = view.getUint16(entryOffset + 2, littleEndian);
-            const count = view.getUint32(entryOffset + 4, littleEndian);
-            const valueOrOffset = view.getUint32(entryOffset + 8, littleEndian);
-
-            if (tag === 0x8769) {
-                exifSubIfdOffset = valueOrOffset;
-            }
-
-            if ((tag === 0x9003 || tag === 0x9004 || tag === 0x0132) && type === 2) {
-                const strPos = count > 4 ? tiffStart + valueOrOffset : entryOffset + 8;
-                const rawDate = readAscii(strPos, count);
-                const parsed = parseExifDateString(rawDate);
-                if (parsed) {
-                    if (tag === 0x9003) return parsed;
-                    if (!ifd0Date) ifd0Date = parsed;
-                }
-            }
-        }
-        return '';
-    };
-
-    const originalDate = parseIfd(ifd0Offset);
-    if (originalDate) return originalDate;
-
-    if (exifSubIfdOffset) {
-        const subDate = parseIfd(exifSubIfdOffset);
-        if (subDate) return subDate;
-    }
-
-    return ifd0Date;
-}
-
-function extractExifDateFromArrayBuffer(buffer) {
-    const view = new DataView(buffer);
-    if (view.byteLength < 8) return '';
-
-    const magic2 = view.getUint16(0, false);
-
-    // 1) JPEG (0xFFD8) com segmento APP1 (0xFFE1)
-    if (magic2 === 0xFFD8) {
-        let offset = 2;
-        while (offset + 4 < view.byteLength) {
-            const marker = view.getUint16(offset, false);
-            offset += 2;
-
-            if (marker === 0xFFE1) {
-                const segmentStart = offset + 2;
-                if (
-                    segmentStart + 6 < view.byteLength &&
-                    view.getUint32(segmentStart, false) === 0x45786966 &&
-                    view.getUint16(segmentStart + 4, false) === 0x0000
-                ) {
-                    return parseTiffDateFromBuffer(buffer, segmentStart + 6);
-                }
-                break;
-            }
-
-            if ((marker & 0xFF00) !== 0xFF00 || marker === 0xFFDA) {
-                break;
-            }
-
-            const length = view.getUint16(offset, false);
-            if (length < 2) break;
-            offset += length;
-        }
-        return '';
-    }
-
-    // 2) TIFF direto ("II*\0" ou "MM\0*")
-    if (magic2 === 0x4949 || magic2 === 0x4D4D) {
-        return parseTiffDateFromBuffer(buffer, 0);
-    }
-
-    return '';
-}
-
-async function detectPhotoDate(file) {
-    if (!file) return '';
-
+async function readPhotoDate(file) {
     try {
-        if (typeof createImageBitmap === 'function') {
-            createImageBitmap(file)
-                .then((bmp) => bmp.close && bmp.close())
-                .catch(() => {});
-        }
-
-        const slice = file.slice(0, 262144);
-        const buffer = await slice.arrayBuffer();
-        const exifDate = extractExifDateFromArrayBuffer(buffer);
-        if (exifDate) {
-            return exifDate;
-        }
-    } catch (err) {
-        console.warn('Leitura de metadados não disponível para este formato:', err);
+        const metadata = await exifr.parse(file, {
+            xmp: { parse: true },
+            reviveValues: false,
+            mergeOutput: false
+        });
+        return [
+            metadata?.exif?.DateTimeOriginal,
+            metadata?.xmp?.DateTimeOriginal,
+            metadata?.exif?.CreateDate,
+            metadata?.xmp?.DateCreated,
+            metadata?.xmp?.CreateDate
+        ].map(parsePhotoMetadataDate).find(Boolean) || '';
+    } catch (error) {
+        console.warn('Não foi possível ler a data da foto:', error);
+        return '';
     }
+}
 
-    if (file.lastModified) {
-        return formatDateToInput(new Date(file.lastModified));
-    }
-
-    return '';
+function detectPhotoDate(file) {
+    if (!photoDateReads.has(file)) photoDateReads.set(file, readPhotoDate(file));
+    return photoDateReads.get(file);
 }
 
 const photoFileInput = document.getElementById('photo-file');
 const photoDateInput = document.getElementById('photo-date');
+const photoDateLabel = document.getElementById('photo-date-label');
+const photoDateStatus = document.getElementById('photo-date-status');
+let photoSelectionVersion = 0;
 
-if (photoFileInput && photoDateInput) {
-    photoFileInput.addEventListener('change', async () => {
-        const file = photoFileInput.files && photoFileInput.files[0];
-        if (!file) return;
+photoFileInput.addEventListener('change', async () => {
+    const version = ++photoSelectionVersion;
+    const files = Array.from(photoFileInput.files);
+    photoDateInput.value = '';
+    photoDateLabel.textContent = files.length > 1 ? 'Data para fotos sem data original:' : 'Data da foto:';
+    photoDateStatus.textContent = '';
+    if (files.length === 0) return;
 
-        const detectedDate = await detectPhotoDate(file);
-        if (detectedDate) {
-            photoDateInput.value = detectedDate;
-        }
-    });
-}
+    photoDateStatus.textContent = 'Lendo a data das fotos…';
+    const dates = await Promise.all(files.map(detectPhotoDate));
+    if (version !== photoSelectionVersion) return;
+
+    if (files.length === 1 && dates[0] && !photoDateInput.value) photoDateInput.value = dates[0];
+    const missing = dates.filter(date => !date).length;
+    photoDateStatus.textContent = missing === 0
+        ? 'Data original encontrada nos arquivos.'
+        : missing === 1
+            ? 'Informe a data para a foto sem data original.'
+            : 'Informe uma data para as ' + missing + ' fotos sem data original.';
+});
 
 // --- ENVIO DIRETO PARA O FIRESTORE (SUPORTA 1 OU VÁRIAS FOTOS) ---
 const form = document.getElementById('photo-form');
@@ -424,18 +320,27 @@ form.addEventListener('submit', async function (e) {
         return;
     }
 
-    const fileInput = document.getElementById('photo-file');
-    const fallbackDate = document.getElementById('photo-date').value;
+    const enteredDate = photoDateInput.value;
     const descInput = document.getElementById('photo-desc').value.trim();
-    const files = Array.from(fileInput.files || []);
+    const files = Array.from(photoFileInput.files);
 
     if (files.length === 0) return;
 
     submitBtn.disabled = true;
+    photoFileInput.disabled = true;
     let savedCount = 0;
     const failedNames = [];
 
     try {
+        const dates = await Promise.all(files.map(detectPhotoDate));
+        const uploadDates = dates.map((date) => files.length === 1 ? enteredDate || date : date || enteredDate);
+        const missingIndex = uploadDates.indexOf('');
+        if (missingIndex !== -1) {
+            photoDateStatus.textContent = `Informe a data para a foto sem data original: ${files[missingIndex].name}.`;
+            photoDateInput.focus();
+            return;
+        }
+
         for (let i = 0; i < files.length; i++) {
             const file = files[i];
             submitBtn.innerText = files.length > 1
@@ -453,14 +358,11 @@ form.addEventListener('submit', async function (e) {
                     throw new Error('A foto ficou grande demais mesmo após compressão. Tente outra imagem.');
                 }
 
-                const detectedDate = await detectPhotoDate(file);
-                const photoDate = detectedDate || fallbackDate;
-
                 const docTimestamp = firebase.firestore.Timestamp.fromMillis(Date.now() + i);
 
                 await db.collection('momentos').add({
                     image: compressedBase64,
-                    date: photoDate,
+                    date: uploadDates[i],
                     desc: descInput,
                     timestamp: docTimestamp
                 });
@@ -474,6 +376,9 @@ form.addEventListener('submit', async function (e) {
 
         if (savedCount > 0) {
             form.reset();
+            photoSelectionVersion++;
+            photoDateLabel.textContent = 'Data da foto:';
+            photoDateStatus.textContent = '';
             if (failedNames.length === 0) {
                 showFeedback(
                     'add',
@@ -494,6 +399,7 @@ form.addEventListener('submit', async function (e) {
         }
     } finally {
         submitBtn.disabled = false;
+        photoFileInput.disabled = false;
         submitBtn.innerText = 'Enviar para o Site';
     }
 });
