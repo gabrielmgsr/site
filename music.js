@@ -7,8 +7,16 @@
     const next = byId('music-next');
     const play = byId('music-play');
     const repeat = byId('music-repeat');
+    const progress = byId('music-progress');
     let tracks = [];
     let currentTrack = null;
+
+    function updateProgress() {
+        const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+        progress.max = duration || 1;
+        progress.value = duration ? audio.currentTime : 0;
+        progress.disabled = duration === 0;
+    }
 
     function updateControls() {
         const playing = !audio.paused && !audio.ended;
@@ -40,6 +48,7 @@
             }
         }
         currentTrack = track;
+        updateProgress();
         title.textContent = track?.title || 'Nenhuma música adicionada';
         updateControls();
         if (track && startPlaying) playTrack();
@@ -66,6 +75,12 @@
         repeat.setAttribute('aria-pressed', String(audio.loop));
     });
     ['play', 'pause', 'ended'].forEach((event) => audio.addEventListener(event, updateControls));
+    ['loadedmetadata', 'durationchange', 'timeupdate', 'emptied'].forEach((event) => {
+        audio.addEventListener(event, updateProgress);
+    });
+    progress.addEventListener('input', () => {
+        if (!progress.disabled) audio.currentTime = Number(progress.value);
+    });
     audio.addEventListener('ended', () => {
         const index = tracks.indexOf(currentTrack);
         if (index >= 0 && index + 1 < tracks.length) selectTrack(tracks[index + 1], true);

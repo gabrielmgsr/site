@@ -21,6 +21,9 @@ const passwordModal = document.getElementById('password-modal');
 const passwordForm = document.getElementById('password-form');
 const uploadPasswordInput = document.getElementById('upload-password');
 const passwordError = document.getElementById('password-error');
+const passwordHeading = document.getElementById('password-heading');
+const passwordInstruction = document.getElementById('password-instruction');
+const passwordSubmit = document.getElementById('password-submit');
 const passwordClose = document.getElementById('password-close');
 const passwordBackdrop = document.getElementById('password-backdrop');
 
@@ -29,9 +32,17 @@ const modalImg = document.getElementById('modal-img');
 const modalDate = document.getElementById('modal-date');
 const modalDesc = document.getElementById('modal-desc');
 const modalDownload = document.getElementById('modal-download');
+const modalFavorite = document.getElementById('modal-favorite');
 const modalDelete = document.getElementById('modal-delete');
 const modalClose = document.getElementById('modal-close');
 const modalBackdrop = document.getElementById('modal-backdrop');
+const photoEditDialog = document.getElementById('edit-photo-dialog');
+const photoEditForm = document.getElementById('edit-photo-form');
+const photoEditDate = document.getElementById('edit-photo-date');
+const photoEditCaption = document.getElementById('edit-photo-caption');
+const photoEditStatus = document.getElementById('edit-photo-status');
+const photoEditSave = document.getElementById('save-edit-photo');
+const photoEditCancel = document.getElementById('cancel-edit-photo');
 
 const confirmDeleteModal = document.getElementById('confirm-delete-modal');
 const confirmDeleteText = document.getElementById('confirm-delete-text');
@@ -46,12 +57,13 @@ const feedbackIcon = document.getElementById('feedback-icon');
 const feedbackTitle = document.getElementById('feedback-title');
 const feedbackMessage = document.getElementById('feedback-message');
 
-let isAuthenticated = false;
 let latestSnapshotDocs = [];
 let currentDocId = null;
+let currentPhotoDownload = null;
+let editingPhoto;
 let pendingDelete = null;
 let feedbackTimer = null;
-let afterPasswordLogin;
+let passwordRequest;
 
 // --- ANIMAÇÃO DE FEEDBACK (ADICIONAR / APAGAR) ---
 function spawnHearts(emojis) {
@@ -95,8 +107,45 @@ function showFeedback(type, title, message) {
 }
 
 // --- MODAL DE SENHA ---
-function openPasswordModal(onSuccess) {
-    afterPasswordLogin = onSuccess;
+const passwordActions = {
+    upload: {
+        heading: 'Enviar fotos',
+        instruction: 'Digite a senha do site para abrir o formulário de envio.',
+        button: 'Liberar envio'
+    },
+    delete: {
+        heading: 'Excluir fotos',
+        instruction: 'Digite a senha do site para continuar para a confirmação da exclusão.',
+        button: 'Continuar para exclusão'
+    },
+    download: {
+        heading: 'Baixar fotos',
+        instruction: 'Digite a mesma senha que você usa para enviar ou excluir fotos.',
+        button: 'Liberar download'
+    },
+    editPhoto: {
+        heading: 'Editar foto',
+        instruction: 'Digite a senha do site para editar a data ou a legenda da foto.',
+        button: 'Liberar edição'
+    },
+    cover: {
+        heading: 'Editar capa',
+        instruction: 'Digite a senha do site para abrir o editor da foto de capa.',
+        button: 'Liberar edição'
+    }
+};
+
+function showUploadPanel() {
+    adminSection.style.display = 'block';
+    adminSection.scrollIntoView({ behavior: 'smooth' });
+}
+
+function openPasswordModal(action = 'upload', onSuccess = showUploadPanel) {
+    const copy = passwordActions[action];
+    passwordRequest = { copy, onSuccess };
+    passwordHeading.textContent = copy.heading;
+    passwordInstruction.textContent = copy.instruction;
+    if (!passwordSubmit.disabled) passwordSubmit.textContent = copy.button;
     passwordError.textContent = '';
     passwordForm.reset();
     passwordModal.classList.add('open');
@@ -105,7 +154,7 @@ function openPasswordModal(onSuccess) {
 }
 
 function closePasswordModal() {
-    afterPasswordLogin = null;
+    passwordRequest = null;
     passwordModal.classList.remove('open');
     passwordModal.setAttribute('aria-hidden', 'true');
     passwordError.textContent = '';
@@ -117,6 +166,18 @@ auth.signOut().catch(() => {});
 btnTopUpload.addEventListener('click', () => {
     openPasswordModal();
 });
+document.getElementById('gallery-add-photo').addEventListener('click', () => openPasswordModal());
+
+const sectionLinks = document.querySelectorAll('.bottom-nav a');
+function updateNavigation() {
+    const section = location.hash || '#inicio';
+    sectionLinks.forEach((link) => {
+        if (link.hash === section) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+    });
+}
+window.addEventListener('hashchange', updateNavigation);
+updateNavigation();
 
 if (btnLockUpload) {
     btnLockUpload.addEventListener('click', async () => {
@@ -134,49 +195,88 @@ passwordBackdrop.addEventListener('click', closePasswordModal);
 
 passwordForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!passwordRequest || passwordSubmit.disabled) return;
+    const request = passwordRequest;
     const senha = uploadPasswordInput.value;
-    const submitPassBtn = passwordForm.querySelector('button[type="submit"]');
 
     passwordError.textContent = '';
-    submitPassBtn.disabled = true;
-    submitPassBtn.innerText = 'Entrando...';
+    passwordSubmit.disabled = true;
+    passwordSubmit.textContent = 'Verificando senha…';
 
     try {
         await auth.signInWithEmailAndPassword(SHARED_EMAIL, senha);
-        const onSuccess = afterPasswordLogin;
-        closePasswordModal();
-        if (onSuccess) {
-            onSuccess();
-        } else {
-            adminSection.style.display = 'block';
-            adminSection.scrollIntoView({ behavior: 'smooth' });
-        }
     } catch (error) {
         console.error('Falha no login:', error);
-        passwordError.textContent = 'Senha incorreta ou não foi possível autenticar.';
-        uploadPasswordInput.select();
+        if (passwordRequest === request) {
+            passwordError.textContent = 'Senha incorreta ou não foi possível autenticar.';
+            uploadPasswordInput.select();
+        }
+        return;
     } finally {
-        submitPassBtn.disabled = false;
-        submitPassBtn.innerText = 'Liberar Upload';
+        passwordSubmit.disabled = false;
+        passwordSubmit.textContent = (passwordRequest || request).copy.button;
     }
+    if (passwordRequest !== request) return;
+    closePasswordModal();
+    request.onSuccess();
 });
 
 auth.onAuthStateChanged((user) => {
-    isAuthenticated = Boolean(user);
-    if (!isAuthenticated) {
-        adminSection.style.display = 'none';
-    }
-    if (modalDelete) {
-        modalDelete.style.display = isAuthenticated ? '' : 'none';
-    }
-    renderGallery();
+    if (!user) adminSection.style.display = 'none';
 });
 
 // 24 de Agosto de 2026 (mês começa em 0: 7 = Agosto)
 const startDate = new Date(2026, 7, 24, 0, 0, 0);
+const milestones = document.getElementById('relationship-milestones');
+const milestoneList = document.getElementById('milestone-list');
+const milestoneFormat = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+});
+const monthMilestones = Array.from({ length: 8 }, (_, index) => {
+    const months = index + 4;
+    return { months, label: `${months} meses` };
+});
+const yearMilestones = Array.from({ length: 80 }, (_, index) => {
+    const years = index + 1;
+    return { months: years * 12, label: years === 1 ? '1 ano' : `${years} anos` };
+});
+const milestoneRows = [...monthMilestones, ...yearMilestones].map(({ label, months }) => {
+    const date = new Date(
+        startDate.getFullYear(), startDate.getMonth() + months, startDate.getDate(),
+        startDate.getHours(), startDate.getMinutes(), startDate.getSeconds()
+    );
+    const row = document.createElement('li');
+    const name = document.createElement('strong');
+    name.textContent = label;
+    const time = document.createElement('time');
+    time.dateTime = date.toISOString();
+    time.textContent = milestoneFormat.format(date);
+    const countdown = document.createElement('small');
+    row.append(name, time, countdown);
+    milestoneList.appendChild(row);
+    return { date, countdown };
+});
+
+function updateMilestones(now = new Date()) {
+    if (!milestones.open) return;
+    milestoneRows.forEach(({ date, countdown }) => {
+        const remaining = Math.ceil((date - now) / 1000);
+        if (remaining <= 0) {
+            countdown.textContent = 'Alcançado';
+            return;
+        }
+        const days = Math.floor(remaining / 86400);
+        const clock = [Math.floor(remaining / 3600) % 24, Math.floor(remaining / 60) % 60, remaining % 60]
+            .map((part) => String(part).padStart(2, '0')).join(':');
+        countdown.textContent = `Faltam ${days} ${days === 1 ? 'dia' : 'dias'} · ${clock}`;
+    });
+}
+
+milestones.addEventListener('toggle', () => updateMilestones());
 
 function updateCounter() {
     const now = new Date();
+    updateMilestones(now);
     const diff = now - startDate;
     if (diff < 0) return;
 
@@ -499,12 +599,12 @@ if (confirmDeleteYes) {
 }
 
 function deletePhoto(docId, desc) {
+    const confirm = () => openDeleteConfirm([docId], desc);
     if (!auth.currentUser) {
-        showFeedback('delete', 'Login necessário', 'Faça login com a senha para excluir fotos.');
-        openPasswordModal();
+        openPasswordModal('delete', confirm);
         return;
     }
-    openDeleteConfirm([docId], desc);
+    confirm();
 }
 
 if (modalDelete) {
@@ -517,21 +617,21 @@ if (modalDelete) {
 
 function openModal(photo, formattedDate, fileName, docId) {
     currentDocId = docId;
+    modalFavorite.dataset.favoritePhoto = docId;
+    updateFavoriteButton(modalFavorite);
     modalImg.src = photo.image;
     modalImg.alt = photo.desc || 'Momento';
     modalDate.textContent = formattedDate ? `📅 ${formattedDate}` : '';
     modalDesc.textContent = photo.desc || '';
-    modalDownload.href = photo.image;
-    modalDownload.download = fileName;
-    if (modalDelete) {
-        modalDelete.style.display = isAuthenticated ? '' : 'none';
-    }
+    currentPhotoDownload = { image: photo.image, fileName };
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
 }
 
 function closeModal() {
     currentDocId = null;
+    currentPhotoDownload = null;
+    delete modalFavorite.dataset.favoritePhoto;
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
     modalImg.src = '';
@@ -540,11 +640,239 @@ function closeModal() {
     }
 }
 
+const photoDatePicker = createEditPhotoDatePicker();
+
+function createEditPhotoDatePicker() {
+    const toggle = document.getElementById('edit-photo-date-toggle');
+    const display = document.getElementById('edit-photo-date-display');
+    const calendar = document.getElementById('edit-photo-calendar');
+    const month = document.getElementById('edit-photo-month');
+    const year = document.getElementById('edit-photo-year');
+    const days = document.getElementById('edit-photo-days');
+    const dateLabel = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' });
+    const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'long' });
+    let shownDate;
+
+    function makeDate(yearNumber, monthNumber, day = 1) {
+        const date = new Date(0);
+        date.setHours(12, 0, 0, 0);
+        date.setFullYear(yearNumber, monthNumber, day);
+        return date;
+    }
+
+    function dateKey(date) {
+        return [
+            String(date.getFullYear()).padStart(4, '0'),
+            String(date.getMonth() + 1).padStart(2, '0'),
+            String(date.getDate()).padStart(2, '0')
+        ].join('-');
+    }
+
+    function render(focusDay = false) {
+        const currentYear = shownDate.getFullYear();
+        const currentMonth = shownDate.getMonth();
+        month.value = currentMonth;
+        year.value = currentYear;
+        days.replaceChildren();
+        const first = makeDate(currentYear, currentMonth);
+        const lastDay = makeDate(currentYear, currentMonth + 1, 0).getDate();
+        const todayKey = dateKey(new Date());
+        const focusedKey = dateKey(shownDate);
+        for (let offset = 0; offset < first.getDay(); offset++) {
+            days.appendChild(document.createElement('span'));
+        }
+        for (let day = 1; day <= lastDay; day++) {
+            const date = makeDate(currentYear, currentMonth, day);
+            const key = dateKey(date);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = day;
+            button.dataset.date = key;
+            button.tabIndex = key === focusedKey ? 0 : -1;
+            button.setAttribute('aria-label', dateLabel.format(date));
+            button.setAttribute('aria-pressed', String(key === photoEditDate.value));
+            if (key === todayKey) button.setAttribute('aria-current', 'date');
+            button.addEventListener('click', () => setDate(key, true));
+            days.appendChild(button);
+            if (focusDay && key === focusedKey) button.focus();
+        }
+    }
+
+    function close(focusToggle = false) {
+        calendar.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        if (focusToggle) toggle.focus();
+    }
+
+    function setDate(value, focusToggle = false) {
+        photoEditDate.value = /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '';
+        display.textContent = photoEditDate.value ? formatPhotoDate(photoEditDate.value) : 'Escolher data';
+        close(focusToggle);
+    }
+
+    function navigate(date, focusDay = false) {
+        if (date.getFullYear() < 1 || date.getFullYear() > 9999) return;
+        shownDate = date;
+        render(focusDay);
+    }
+
+    for (let index = 0; index < 12; index++) {
+        const option = document.createElement('option');
+        option.value = index;
+        option.textContent = monthLabel.format(makeDate(2026, index));
+        month.appendChild(option);
+    }
+    toggle.addEventListener('click', () => {
+        if (!calendar.hidden) {
+            close();
+            return;
+        }
+        const [selectedYear, selectedMonth, selectedDay] = photoEditDate.value.split('-').map(Number);
+        calendar.hidden = false;
+        toggle.setAttribute('aria-expanded', 'true');
+        navigate(selectedYear ? makeDate(selectedYear, selectedMonth - 1, selectedDay) : new Date(), true);
+    });
+    document.getElementById('edit-photo-prev-month').addEventListener('click', () => {
+        navigate(makeDate(shownDate.getFullYear(), shownDate.getMonth() - 1));
+    });
+    document.getElementById('edit-photo-next-month').addEventListener('click', () => {
+        navigate(makeDate(shownDate.getFullYear(), shownDate.getMonth() + 1));
+    });
+    month.addEventListener('change', () => navigate(makeDate(shownDate.getFullYear(), Number(month.value))));
+    year.addEventListener('change', () => {
+        if (year.valueAsNumber >= 1 && year.valueAsNumber <= 9999) {
+            navigate(makeDate(Math.trunc(year.valueAsNumber), shownDate.getMonth()));
+        } else {
+            year.value = shownDate.getFullYear();
+        }
+    });
+    document.getElementById('edit-photo-today').addEventListener('click', () => setDate(dateKey(new Date()), true));
+    days.addEventListener('keydown', (event) => {
+        if (!event.target.dataset.date) return;
+        const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+        const offset = offsets[event.key];
+        if (offset === undefined) return;
+        const [focusYear, focusMonth, focusDay] = event.target.dataset.date.split('-').map(Number);
+        event.preventDefault();
+        navigate(makeDate(focusYear, focusMonth - 1, focusDay + offset), true);
+    });
+    photoEditDialog.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !calendar.hidden) {
+            event.preventDefault();
+            close(true);
+        }
+        if (event.key === 'Enter' && event.target === year) {
+            event.preventDefault();
+            year.dispatchEvent(new Event('change'));
+        }
+    });
+    return {
+        setDate,
+        setDisabled(disabled) {
+            toggle.disabled = disabled;
+            if (disabled) close();
+        }
+    };
+}
+
+function openPhotoEditor(id) {
+    const doc = latestSnapshotDocs.find((item) => item.id === id);
+    if (!doc) {
+        showFeedback('delete', 'Foto indisponível', 'A foto não está mais na galeria.');
+        return;
+    }
+    const photo = doc.data();
+    photoDatePicker.setDate(photo.date);
+    photoEditCaption.value = photo.desc || '';
+    photoEditStatus.textContent = '';
+    editingPhoto = { id, date: photoEditDate.value, desc: photoEditCaption.value };
+    photoEditDialog.showModal();
+}
+
+function requestPhotoEdit(id) {
+    if (!id) return;
+    const edit = () => openPhotoEditor(id);
+    if (auth.currentUser) edit();
+    else openPasswordModal('editPhoto', edit);
+}
+
+document.getElementById('modal-edit-photo').addEventListener('click', () => requestPhotoEdit(currentDocId));
+photoEditCancel.addEventListener('click', () => photoEditDialog.close());
+photoEditDialog.addEventListener('cancel', (event) => {
+    if (photoEditSave.disabled) event.preventDefault();
+});
+photoEditDialog.addEventListener('close', () => { editingPhoto = null; });
+
+photoEditForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!editingPhoto || photoEditSave.disabled) return;
+    if (!auth.currentUser) {
+        photoEditStatus.textContent = 'Sua sessão expirou. Reabra o editor e entre com a senha do site.';
+        return;
+    }
+
+    const { id, date, desc } = editingPhoto;
+    const changes = {};
+    if (photoEditDate.value !== date) changes.date = photoEditDate.value;
+    if (photoEditCaption.value !== desc) changes.desc = photoEditCaption.value.trim();
+    if (Object.keys(changes).length === 0) {
+        photoEditDialog.close();
+        return;
+    }
+
+    const controls = [photoEditDate, photoEditCaption, photoEditSave, photoEditCancel];
+    controls.forEach((control) => { control.disabled = true; });
+    photoDatePicker.setDisabled(true);
+    photoEditStatus.textContent = 'Salvando alterações…';
+    try {
+        await db.collection('momentos').doc(id).update(changes);
+        if (currentDocId === id) {
+            if (changes.date !== undefined) {
+                modalDate.textContent = changes.date ? `📅 ${formatPhotoDate(changes.date)}` : '';
+            }
+            if (changes.desc !== undefined) {
+                modalDesc.textContent = changes.desc;
+                modalImg.alt = changes.desc || 'Momento';
+            }
+        }
+        photoEditDialog.close();
+        showFeedback('add', 'Foto atualizada', 'As alterações foram salvas.');
+    } catch (error) {
+        console.error('Falha ao editar a foto:', error);
+        photoEditStatus.textContent = error.code === 'permission-denied'
+            ? 'O Firebase não permitiu editar esta foto.'
+            : 'Não foi possível salvar. Suas alterações continuam aqui para tentar de novo.';
+    } finally {
+        controls.forEach((control) => { control.disabled = false; });
+        photoDatePicker.setDisabled(false);
+    }
+});
+
+function requestPhotoDownload(photos) {
+    if (!photos.length) return;
+    const download = () => {
+        const link = document.createElement('a');
+        document.body.appendChild(link);
+        for (const { image, fileName } of photos) {
+            link.href = image;
+            link.download = fileName;
+            link.click();
+        }
+        link.remove();
+    };
+    if (auth.currentUser) download();
+    else openPasswordModal('download', download);
+}
+
+modalDownload.addEventListener('click', () => {
+    if (currentPhotoDownload) requestPhotoDownload([currentPhotoDownload]);
+});
 modalClose.addEventListener('click', closeModal);
 modalBackdrop.addEventListener('click', closeModal);
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+        if (photoEditDialog.open || document.getElementById('hero-cover-dialog').open) return;
         if (confirmDeleteModal && confirmDeleteModal.classList.contains('open')) {
             closeDeleteConfirm();
         } else if (passwordModal.classList.contains('open')) {
@@ -561,6 +889,80 @@ document.addEventListener('keydown', (e) => {
 
 /* Referência da galeria principal */
 const galleryGrid = document.getElementById('gallery-grid');
+const galleryPreview = document.getElementById('gallery-preview');
+const galleryDetails = document.getElementById('gallery-details');
+const favoriteFilter = document.getElementById('gallery-favorites');
+const favoritesKey = 'amanda-marcos-favoritos';
+let favoritePhotoIds = loadFavoritePhotoIds();
+let favoritesOnly = false;
+
+function loadFavoritePhotoIds() {
+    try {
+        const ids = JSON.parse(localStorage.getItem(favoritesKey) || '[]');
+        return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : []);
+    } catch {
+        return new Set();
+    }
+}
+
+function updateFavoriteButton(button) {
+    const selected = favoritePhotoIds.has(button.dataset.favoritePhoto);
+    const label = selected ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
+    button.textContent = selected ? '♥' : '♡';
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(selected));
+    button.title = label;
+}
+
+function createFavoriteButton(id) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn-favorite';
+    button.dataset.favoritePhoto = id;
+    updateFavoriteButton(button);
+    return button;
+}
+
+function updateFavoriteControls() {
+    const count = latestSnapshotDocs.filter((doc) => favoritePhotoIds.has(doc.id)).length;
+    favoriteFilter.textContent = favoritesOnly ? `♥ Favoritos (${count})` : `♡ Favoritos (${count})`;
+    favoriteFilter.setAttribute('aria-pressed', String(favoritesOnly));
+    document.querySelectorAll('[data-favorite-photo]').forEach(updateFavoriteButton);
+}
+
+favoriteFilter.addEventListener('click', () => {
+    favoritesOnly = !favoritesOnly;
+    galleryDetails.open = true;
+    renderGallery(false);
+});
+
+document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-favorite-photo]');
+    if (!button) return;
+    const id = button.dataset.favoritePhoto;
+    if (favoritePhotoIds.has(id)) favoritePhotoIds.delete(id);
+    else favoritePhotoIds.add(id);
+    try {
+        localStorage.setItem(favoritesKey, JSON.stringify([...favoritePhotoIds]));
+    } catch {
+        // A seleção continua disponível durante esta visita.
+    }
+
+    if (favoritesOnly) {
+        const focusedGalleryButton = galleryGrid.contains(document.activeElement);
+        renderGallery(false);
+        if (focusedGalleryButton) favoriteFilter.focus();
+    } else {
+        updateFavoriteControls();
+    }
+});
+
+window.addEventListener('storage', (event) => {
+    if (event.key !== favoritesKey && event.key !== null) return;
+    favoritePhotoIds = loadFavoritePhotoIds();
+    if (favoritesOnly) renderGallery(false);
+    else updateFavoriteControls();
+});
 
 
 /* Referências dos elementos HTML do calendário */
@@ -614,22 +1016,14 @@ function createPhotoSelection(toolbar) {
     });
 
     download.addEventListener('click', () => {
-        const link = document.createElement('a');
-        document.body.appendChild(link);
-        selected.forEach((id) => {
-            const { image, fileName } = entries.get(id);
-            link.href = image;
-            link.download = fileName;
-            link.click();
-        });
-        link.remove();
+        requestPhotoDownload([...selected].map((id) => entries.get(id)));
     });
 
     remove.addEventListener('click', () => {
         const ids = [...selected];
         const confirm = () => openDeleteConfirm(ids);
         if (auth.currentUser) confirm();
-        else openPasswordModal(confirm);
+        else openPasswordModal('delete', confirm);
     });
 
     update();
@@ -681,7 +1075,8 @@ function openDayModal(date, photos, trigger) {
     renderDayPhotos(date, photos);
     dayModal.classList.add('open');
     dayModal.setAttribute('aria-hidden', 'false');
-    dayModalClose.focus();
+    dayPhotoGrid.closest('.day-modal-content').scrollTop = 0;
+    dayModalClose.focus({ preventScroll: true });
 }
 
 function renderDayPhotos(date, photos) {
@@ -710,13 +1105,22 @@ function renderDayPhotos(date, photos) {
             modalClose.focus();
         });
 
-        const downloadLink = document.createElement('a');
-        downloadLink.className = 'btn-download';
-        downloadLink.href = photo.image;
-        downloadLink.download = fileName;
-        downloadLink.textContent = 'Baixar foto 📥';
+        const downloadButton = document.createElement('button');
+        downloadButton.type = 'button';
+        downloadButton.className = 'btn-download';
+        downloadButton.textContent = 'Baixar foto 📥';
+        downloadButton.addEventListener('click', () => requestPhotoDownload([{ image: photo.image, fileName }]));
 
-        card.append(button, downloadLink);
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'btn-lock';
+        editButton.textContent = 'Editar foto';
+        editButton.addEventListener('click', () => requestPhotoEdit(docId));
+
+        const actions = document.createElement('div');
+        actions.className = 'day-photo-actions';
+        actions.append(createFavoriteButton(docId), downloadButton, editButton);
+        card.append(button, actions);
         daySelection.add(card, docId, photo, fileName);
         dayPhotoGrid.appendChild(card);
     });
@@ -937,15 +1341,10 @@ function renderCalendar() {
 }
 
 /* Função original da galeria de fotos */
-function renderGallery() {
+function renderGallery(refreshPreview = true) {
     galleryGrid.innerHTML = '';
+    if (refreshPreview) galleryPreview.replaceChildren();
     gallerySelection.reset();
-
-    if (!latestSnapshotDocs || latestSnapshotDocs.length === 0) {
-        galleryGrid.innerHTML = '<p style="grid-column: 1/-1; color: #82828c;">Nenhum momento publicado ainda.</p>';
-        gallerySelection.finish();
-        return;
-    }
 
     latestSnapshotDocs.forEach((doc, index) => {
         const photo = doc.data();
@@ -953,24 +1352,45 @@ function renderGallery() {
         const formattedDate = formatPhotoDate(photo.date);
 
         const fileName = `momento-${index + 1}.jpg`;
+        if (refreshPreview && index < 3 && photo.image) {
+            const preview = document.createElement('button');
+            preview.type = 'button';
+            preview.setAttribute('aria-label', `Ampliar foto: ${photo.desc || formattedDate || fileName}`);
+            const image = document.createElement('img');
+            image.alt = '';
+            image.src = photo.image;
+            image.loading = 'lazy';
+            preview.appendChild(image);
+            preview.addEventListener('click', () => openModal(photo, formattedDate, fileName, doc.id));
+            galleryPreview.appendChild(preview);
+        }
+        if (favoritesOnly && !favoritePhotoIds.has(doc.id)) return;
         const card = document.createElement('div');
         card.className = 'photo-card';
         card.innerHTML = `
             <div>
-                <img src="${photo.image}" alt="${photo.desc || 'Momento'}">
+                <img>
                 <div class="photo-info">
-                    <div class="photo-date">📅 ${formattedDate}</div>
-                    <div class="photo-caption">${photo.desc || ''}</div>
+                    <div class="photo-date"></div>
+                    <div class="photo-caption"></div>
                 </div>
             </div>
             <div class="card-actions">
-                <a href="${photo.image}" download="${fileName}" class="btn-download">Baixar Foto 📥</a>
-                ${isAuthenticated ? '<button type="button" class="btn-delete">Excluir Foto 🗑️</button>' : ''}
+                <button type="button" class="btn-download">Baixar Foto 📥</button>
+                <button type="button" class="btn-delete">Excluir Foto 🗑️</button>
             </div>
         `;
 
-        card.querySelector('img').addEventListener('click', () => {
+        const galleryImage = card.querySelector('img');
+        galleryImage.src = photo.image;
+        galleryImage.alt = photo.desc || 'Momento';
+        card.querySelector('.photo-date').textContent = formattedDate ? `📅 ${formattedDate}` : '';
+        card.querySelector('.photo-caption').textContent = photo.desc || '';
+        galleryImage.addEventListener('click', () => {
             openModal(photo, formattedDate, fileName, doc.id);
+        });
+        card.querySelector('.btn-download').addEventListener('click', () => {
+            requestPhotoDownload([{ image: photo.image, fileName }]);
         });
 
         const deleteBtn = card.querySelector('.btn-delete');
@@ -980,10 +1400,18 @@ function renderGallery() {
             });
         }
 
+        card.querySelector('.card-actions').prepend(createFavoriteButton(doc.id));
         gallerySelection.add(card, doc.id, photo, fileName);
         galleryGrid.appendChild(card);
     });
+    if (!galleryGrid.children.length) {
+        const empty = document.createElement('p');
+        empty.className = 'gallery-empty';
+        empty.textContent = favoritesOnly ? 'Nenhuma foto favorita ainda. Toque no coração de uma foto para marcar.' : 'Nenhum momento publicado ainda.';
+        galleryGrid.appendChild(empty);
+    }
     gallerySelection.finish();
+    updateFavoriteControls();
 }
 
 
@@ -991,14 +1419,10 @@ db.collection('momentos')
     .orderBy('timestamp', 'desc')
     .onSnapshot(
         (snapshot) => {
-    latestSnapshotDocs = snapshot.docs;
-
-    // Atualiza a galeria principal
-    renderGallery();
-
-    // Atualiza o calendário com as fotos recebidas
-    renderCalendar();
-},
+            latestSnapshotDocs = snapshot.docs;
+            renderGallery();
+            renderCalendar();
+        },
         (error) => {
             console.error('Erro ao ler momentos:', error);
             galleryGrid.innerHTML = '<p style="grid-column: 1/-1; color: #ff6b81;">Não foi possível carregar as fotos. Verifique as regras do Cloud Firestore.</p>';

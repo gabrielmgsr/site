@@ -5,117 +5,182 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Amanda &amp; Marcos</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=editar-calendario-1">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Great+Vibes&display=swap" rel="stylesheet">
 </head>
 <body>
 
-    <button type="button" id="btn-top-upload" class="top-upload-btn">Upload</button>
+    <main class="site-shell">
+        <header class="hero" id="inicio">
+            <div class="nomes-container">
+                <h1 class="nomes-linha">
+                    <span class="nome">Amanda <span class="coracao" aria-hidden="true">♥</span></span>
+                    <span class="nome">Marcos Gabriel</span>
+                </h1>
+                <span class="hero-divider" aria-hidden="true">♡</span>
+                <p class="subtitle">Cada segundo ao seu lado é especial</p>
+            </div>
+            <div class="hero-media">
+                <img class="hero-photo" id="hero-photo" src="assets/capa-memorias.jpg" width="1536" height="1024" alt="">
+                <button type="button" id="edit-hero-cover" class="hero-edit-button">Editar capa</button>
+            </div>
+        </header>
 
-    <header class="hero">
-        <div class="nomes-container">
-            <div class="nomes-linha">
-                <span class="nome">Amanda</span>
-                <span class="coracao">❤️</span>
-                <span class="nome">Marcos Gabriel</span>
+        <!-- Seção do Contador -->
+        <section class="counter-section" aria-label="Estamos juntos há">
+            <div id="counter" class="counter-grid">
+                <div class="time-box">
+                    <span id="years">0</span>
+                    <p>Anos</p>
+                </div>
+                <div class="time-box">
+                    <span id="months">0</span>
+                    <p>Meses</p>
+                </div>
+                <div class="time-box">
+                    <span id="days">0</span>
+                    <p>Dias</p>
+                </div>
+                <div class="time-box">
+                    <span id="hours">0</span>
+                    <p>Horas</p>
+                </div>
+                <div class="time-box">
+                    <span id="minutes">0</span>
+                    <p>Minutos</p>
+                </div>
+                <div class="time-box">
+                    <span id="seconds">0</span>
+                    <p>Segundos</p>
+                </div>
             </div>
-            <p class="subtitle">Cada segundo ao seu lado é especial</p>
-        </div>
-    </header>
+            <details class="milestones" id="relationship-milestones">
+                <summary>Datas do casal</summary>
+                <div class="milestones-panel" tabindex="0" aria-label="Marcos do relacionamento">
+                    <ul id="milestone-list"></ul>
+                </div>
+            </details>
+        </section>
 
-    <!-- Seção do Contador -->
-    <section class="counter-section">
-        <h2>Estamos juntos há:</h2>
-        <div id="counter" class="counter-grid">
-            <div class="time-box">
-                <span id="years">0</span>
-                <p>Anos</p>
+        <!-- Calendário mensal dos nossos momentos -->
+        <section class="calendar-section" id="memorias" aria-labelledby="calendar-heading">
+            <h2 class="section-heading" id="calendar-heading"><span aria-hidden="true">♡</span> Nossas Memórias <span aria-hidden="true">♡</span></h2>
+            <div class="calendar-panel">
+                <div class="calendar-navigation">
+                    <button type="button" id="prev-month" aria-label="Mês anterior">&#10094;</button>
+                    <span id="calendar-month" aria-live="polite">Dezembro 2026</span>
+                    <button type="button" id="next-month" aria-label="Próximo mês">&#10095;</button>
+                </div>
+                <button type="button" id="today-button" class="today-button">Hoje</button>
+                <div class="calendar-weekdays">
+                    <span>Dom</span>
+                    <span>Seg</span>
+                    <span>Ter</span>
+                    <span>Qua</span>
+                    <span>Qui</span>
+                    <span>Sex</span>
+                    <span>Sáb</span>
+                </div>
+                <div id="calendar-days" class="calendar-days"></div>
             </div>
-            <div class="time-box">
-                <span id="months">0</span>
-                <p>Meses</p>
-            </div>
-            <div class="time-box">
-                <span id="days">0</span>
-                <p>Dias</p>
-            </div>
-            <div class="time-box">
-                <span id="hours">0</span>
-                <p>Horas</p>
-            </div>
-            <div class="time-box">
-                <span id="minutes">0</span>
-                <p>Minutos</p>
-            </div>
-            <div class="time-box">
-                <span id="seconds">0</span>
-                <p>Segundos</p>
-            </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Painel de envio (exibido após autenticar com a senha) -->
-    <section id="admin-section" class="admin-section" style="display: none;">
-        <div class="admin-header">
-            <h2>Adicionar Novo Momento</h2>
-            <button type="button" id="btn-lock-upload" class="btn-lock">Ocultar</button>
+        <div class="moments-column">
+            <!-- Seção da Galeria de fotos -->
+            <section class="gallery-section" id="momentos" aria-labelledby="gallery-heading">
+                <h2 class="section-heading" id="gallery-heading"><span aria-hidden="true">♡</span> Nossos Momentos <span aria-hidden="true">♡</span></h2>
+                <div class="moments-preview">
+                    <div id="gallery-preview" class="gallery-preview"></div>
+                    <button type="button" id="gallery-add-photo" class="gallery-add-photo" aria-label="Adicionar fotos">+</button>
+                </div>
+                <button type="button" id="gallery-favorites" class="favorite-filter" aria-pressed="false" aria-controls="gallery-grid">♡ Favoritos</button>
+                <details id="gallery-details" class="gallery-details">
+                    <summary>Ver galeria completa</summary>
+                    <div id="gallery-photo-actions" class="photo-selection" hidden></div>
+                    <div id="gallery-grid" class="gallery-grid">
+                        <p style="grid-column: 1/-1; color: #a8a8b3;">Carregando fotos...</p>
+                    </div>
+                </details>
+            </section>
+
+            <section class="music-player" id="musica" aria-labelledby="music-heading">
+                <div class="music-player-main">
+                    <div id="music-record" class="music-record" aria-hidden="true"></div>
+                    <div class="music-player-info">
+                        <h2 id="music-heading">Nossa Música</h2>
+                        <p id="music-title" aria-live="polite">Carregando músicas…</p>
+                        <input id="music-progress" type="range" min="0" max="1" value="0" step="0.1" aria-label="Posição da música" disabled>
+                    </div>
+                </div>
+                <div class="music-controls">
+                    <button type="button" id="music-prev" aria-label="Música anterior" title="Música anterior" disabled>⏮</button>
+                    <button type="button" id="music-play" aria-label="Reproduzir" title="Reproduzir" disabled>▶</button>
+                    <button type="button" id="music-next" aria-label="Próxima música" title="Próxima música" disabled>⏭</button>
+                    <button type="button" id="music-repeat" aria-label="Repetir esta música" title="Repetir esta música" aria-pressed="false" disabled>↻</button>
+                </div>
+                <audio id="music-audio" preload="none"></audio>
+            </section>
         </div>
-        <form id="photo-form">
+
+        <button type="button" id="btn-top-upload" class="top-upload-btn"><span aria-hidden="true">↑</span> Enviar fotos</button>
+
+        <!-- Painel de envio (exibido após autenticar com a senha) -->
+        <section id="admin-section" class="admin-section" style="display: none;">
+            <div class="admin-header">
+                <h2>Adicionar Novo Momento</h2>
+                <button type="button" id="btn-lock-upload" class="btn-lock">Ocultar</button>
+            </div>
+            <form id="photo-form">
+                <div class="input-group">
+                    <label for="photo-file">Adicionar fotos</label>
+                    <input type="file" id="photo-file" accept="image/*" multiple>
+                </div>
+                <div id="photo-date-fields"></div>
+                <small id="photo-date-status" role="status"></small>
+                <div class="input-group">
+                    <label for="photo-desc">Descrição:</label>
+                    <input type="text" id="photo-desc" placeholder="Ex: Nosso passeio...">
+                </div>
+                <button type="submit" class="btn-add" disabled>Enviar para o Site</button>
+            </form>
+        </section>
+
+        <footer>
+            <p class="footer-signature">Amanda <span aria-hidden="true">♡</span> Marcos Gabriel</p>
+            <p class="footer-message">Que bom que a vida juntou a gente.</p>
+        </footer>
+
+        <nav class="bottom-nav" aria-label="Seções da página">
+            <a href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Início</a>
+            <a href="#memorias"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg>Memórias</a>
+            <a href="#momentos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 17 5-4 3 3 4-5 4 4"/></svg>Momentos</a>
+            <a href="#musica"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2"/><ellipse cx="17" cy="15" rx="3" ry="2"/></svg>Música</a>
+        </nav>
+    </main>
+
+    <dialog id="hero-cover-dialog" class="cover-dialog" aria-labelledby="hero-cover-heading">
+        <form id="hero-cover-form">
+            <div class="cover-dialog-header">
+                <h2 id="hero-cover-heading">Editar foto de capa</h2>
+                <button type="button" id="close-hero-cover" class="btn-lock">Cancelar</button>
+            </div>
             <div class="input-group">
-                <label for="photo-file">Adicionar fotos</label>
-                <input type="file" id="photo-file" accept="image/*" multiple>
+                <label for="hero-cover-file">Escolher nova foto</label>
+                <input type="file" id="hero-cover-file" accept="image/*">
             </div>
-            <div id="photo-date-fields"></div>
-            <small id="photo-date-status" role="status"></small>
-            <div class="input-group">
-                <label for="photo-desc">Descrição:</label>
-                <input type="text" id="photo-desc" placeholder="Ex: Nosso passeio...">
+            <figure>
+                <canvas id="hero-cover-preview" width="960" height="540" aria-label="Prévia do recorte da capa"></canvas>
+                <figcaption>Arraste a foto na prévia ou use os controles para ajustar o recorte.</figcaption>
+            </figure>
+            <div class="cover-adjustments">
+                <label for="hero-cover-zoom">Zoom <input type="range" id="hero-cover-zoom" min="1" max="4" step="0.01" value="1"></label>
+                <label for="hero-cover-x">Horizontal <input type="range" id="hero-cover-x" min="0" max="100" value="50"></label>
+                <label for="hero-cover-y">Vertical <input type="range" id="hero-cover-y" min="0" max="100" value="50"></label>
             </div>
-            <button type="submit" class="btn-add" disabled>Enviar para o Site</button>
+            <p id="hero-cover-status" role="status"></p>
+            <button type="submit" id="save-hero-cover" class="btn-add" disabled>Salvar capa</button>
         </form>
-    </section>
-
-    <!-- Calendário mensal dos nossos momentos -->
-    <section class="calendar-section">
-        <div class="calendar-header">
-            <div>
-                <h2>Nossas Memórias</h2>
-                <p>Reviva momentos especiais de cada dia.</p>
-            </div>
-        
-
-        <!-- Navegação entre os meses -->
-         <div class="calendar-navigation">
-            <button type="button" id="prev-month" aria-label="Mês anterior">
-                &#10094;
-            </button>
-
-            <span id="calendar-month">Dezembro 2026</span>
-
-            <button type="button" id="next-month" aria-label="Próximo mês">
-                &#10095;
-            </button>
-         </div>
-        </div>
-
-        <!-- Botão para retornar mês atual -->
-        <button type="button" id="today-button" class="today-button">
-            Hoje
-        </button>
-
-        <!-- Dias de semana -->
-         <div class="calendar-weekdays">
-            <span>Dom</span>
-            <span>Seg</span>
-            <span>Ter</span>
-            <span>Qua</span>
-            <span>Qui</span>
-            <span>Sex</span>
-            <span>Sáb</span>
-         </div>
-
-        <div id="calendar-days" class="calendar-days"></div>
-    </section>
+    </dialog>
 
     <!-- Janela que exibirá todas as fotos do dia selecionado -->
     <div id="day-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="day-modal-title" aria-hidden="true">
@@ -136,39 +201,25 @@
 
              <!-- fotos do dia selecionado -->
               <div id="day-photo-actions" class="photo-selection" hidden></div>
-              <div id="day-photo-grid" class="gallery-grid"></div>
+              <div id="day-photo-grid" class="day-photo-grid"></div>
 
         </div>
 
     </div>
 
-    <!-- Seção da Galeria de fotos -->
-    <section class="gallery-section">
-        <h2>Nossos Momentos</h2>
-        <div id="gallery-photo-actions" class="photo-selection" hidden></div>
-        <div id="gallery-grid" class="gallery-grid">
-            <p style="grid-column: 1/-1; color: #82828c;">Carregando fotos...</p>
-        </div>
-    </section>
-
-    <footer>
-        <p>Feito com todo meu amor para você ❤️</p>
-    </footer>
-
-    <!-- Modal de Senha para Upload -->
-    <div id="password-modal" class="modal" aria-hidden="true">
+    <div id="password-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="password-heading" aria-describedby="password-instruction" aria-hidden="true">
         <div class="modal-backdrop" id="password-backdrop"></div>
         <div class="modal-content password-box">
             <button type="button" id="password-close" class="modal-close" aria-label="Fechar">✕</button>
-            <h3>Área Restrita</h3>
-            <p class="subtitle" style="margin-bottom: 16px;">Digite a senha para liberar o envio de fotos.</p>
+            <h3 id="password-heading">Enviar fotos</h3>
+            <p id="password-instruction" class="subtitle" style="margin-bottom: 16px;">Digite a senha do site para abrir o formulário de envio.</p>
             <form id="password-form">
                 <div class="input-group" style="margin-bottom: 14px;">
                     <label for="upload-password">Senha:</label>
                     <input type="password" id="upload-password" placeholder="Digite sua senha" required>
                 </div>
-                <p id="password-error" class="password-error"></p>
-                <button type="submit" class="btn-add" style="width: 100%;">Liberar Upload</button>
+                <p id="password-error" class="password-error" role="alert"></p>
+                <button type="submit" id="password-submit" class="btn-add" style="width: 100%;">Liberar envio</button>
             </form>
         </div>
     </div>
@@ -183,12 +234,50 @@
                 <div id="modal-date" class="photo-date"></div>
                 <p id="modal-desc" class="photo-caption"></p>
                 <div class="card-actions">
-                    <a id="modal-download" href="#" download="momento.jpg" class="btn-download">Baixar Foto 📥</a>
+                    <button type="button" id="modal-favorite" class="btn-favorite" aria-label="Adicionar aos favoritos" aria-pressed="false">♡</button>
+                    <button type="button" id="modal-download" class="btn-download">Baixar Foto 📥</button>
+                    <button type="button" id="modal-edit-photo" class="btn-lock">Editar foto</button>
                     <button type="button" id="modal-delete" class="btn-delete">Excluir Foto 🗑️</button>
                 </div>
             </div>
         </div>
     </div>
+
+    <dialog id="edit-photo-dialog" class="cover-dialog" aria-labelledby="edit-photo-heading">
+        <form id="edit-photo-form">
+            <div class="cover-dialog-header">
+                <h2 id="edit-photo-heading">Editar foto</h2>
+                <button type="button" id="cancel-edit-photo" class="btn-lock">Cancelar</button>
+            </div>
+            <div class="input-group photo-date-picker">
+                <span id="edit-photo-date-label">Data da foto</span>
+                <input type="hidden" id="edit-photo-date">
+                <button type="button" id="edit-photo-date-toggle" aria-expanded="false" aria-controls="edit-photo-calendar" aria-labelledby="edit-photo-date-label edit-photo-date-display">
+                    <span id="edit-photo-date-display">Escolher data</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+                </button>
+                <div id="edit-photo-calendar" class="photo-date-calendar" hidden>
+                    <div class="photo-date-calendar-nav">
+                        <button type="button" id="edit-photo-prev-month" aria-label="Mês anterior">‹</button>
+                        <select id="edit-photo-month" aria-label="Mês"></select>
+                        <input type="number" id="edit-photo-year" aria-label="Ano" min="1" max="9999">
+                        <button type="button" id="edit-photo-next-month" aria-label="Próximo mês">›</button>
+                    </div>
+                    <div class="photo-date-calendar-grid" aria-hidden="true">
+                        <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+                    </div>
+                    <div id="edit-photo-days" class="photo-date-calendar-grid" role="group" aria-label="Dias do mês"></div>
+                    <button type="button" id="edit-photo-today" class="btn-lock">Hoje</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="edit-photo-caption">Legenda</label>
+                <textarea id="edit-photo-caption" rows="3"></textarea>
+            </div>
+            <p id="edit-photo-status" role="status"></p>
+            <button type="submit" id="save-edit-photo" class="btn-add">Salvar alterações</button>
+        </form>
+    </dialog>
 
     <!-- Modal de Confirmação de Exclusão -->
     <div id="confirm-delete-modal" class="modal" aria-hidden="true">
@@ -218,27 +307,12 @@
         </div>
     </div>
 
-    <aside class="music-player" aria-label="Toca-discos">
-        <div class="music-player-main">
-            <div id="music-record" class="music-record" aria-hidden="true"></div>
-            <div class="music-player-info">
-                <p id="music-title" aria-live="polite">Carregando músicas…</p>
-                <div class="music-controls">
-                    <button type="button" id="music-prev" aria-label="Música anterior" title="Música anterior" disabled>⏮</button>
-                    <button type="button" id="music-play" aria-label="Reproduzir" title="Reproduzir" disabled>▶</button>
-                    <button type="button" id="music-next" aria-label="Próxima música" title="Próxima música" disabled>⏭</button>
-                    <button type="button" id="music-repeat" aria-label="Repetir esta música" title="Repetir esta música" aria-pressed="false" disabled>↻</button>
-                </div>
-            </div>
-        </div>
-        <audio id="music-audio" preload="none"></audio>
-    </aside>
-
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
-    <script src="script.js?v=photo-selection-2"></script>
-    <script src="music.js?v=playlist-1"></script>
+    <script src="script.js?v=editar-calendario-1"></script>
+    <script src="music.js?v=memorias-1"></script>
+    <script src="cover.js?v=3"></script>
 </body>
 </html>
