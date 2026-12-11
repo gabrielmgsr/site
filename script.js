@@ -285,25 +285,16 @@ function detectPhotoDate(file) {
 }
 
 const photoFileInput = document.getElementById('photo-file');
-const originalPhotoFileInput = document.getElementById('original-photo-files');
-const browsePhotoFiles = document.getElementById('browse-photo-files');
-const photoPickers = [photoFileInput, originalPhotoFileInput];
 const photoDateFields = document.getElementById('photo-date-fields');
 const photoDateStatus = document.getElementById('photo-date-status');
 const form = document.getElementById('photo-form');
 const submitBtn = form.querySelector('button[type="submit"]');
 let photoSelectionVersion = 0;
 let photoDateInputs = [];
-let selectedPhotoFiles = [];
 
-async function preparePhotoDates(event) {
+photoFileInput.addEventListener('change', async () => {
     const version = ++photoSelectionVersion;
-    const picker = event.currentTarget;
-    const files = Array.from(picker.files);
-    selectedPhotoFiles = files;
-    photoPickers.forEach((input) => {
-        if (input !== picker) input.value = '';
-    });
+    const files = Array.from(photoFileInput.files);
     photoDateInputs = [];
     photoDateFields.replaceChildren();
     photoDateStatus.textContent = '';
@@ -333,19 +324,9 @@ async function preparePhotoDates(event) {
         photoDateFields.appendChild(group);
         return input;
     });
-    const missing = results.some(({ date }) => !date);
-    if (missing) {
-        photoDateStatus.textContent = picker === photoFileInput
-            ? 'Algumas fotos vieram sem data. Tente escolher os originais pelo app Arquivos ou informe as datas abaixo de cada nome.'
-            : 'Informe as datas das fotos em que o arquivo não trouxe essa informação.';
-    } else {
-        photoDateStatus.textContent = '';
-    }
+    photoDateStatus.textContent = '';
     submitBtn.disabled = false;
-}
-
-photoPickers.forEach((input) => input.addEventListener('change', preparePhotoDates));
-browsePhotoFiles.addEventListener('click', () => originalPhotoFileInput.click());
+});
 
 // --- ENVIO DIRETO PARA O FIRESTORE (SUPORTA 1 OU VÁRIAS FOTOS) ---
 form.addEventListener('submit', async function (e) {
@@ -358,19 +339,13 @@ form.addEventListener('submit', async function (e) {
     }
 
     const descInput = document.getElementById('photo-desc').value.trim();
-    const files = selectedPhotoFiles;
+    const files = Array.from(photoFileInput.files);
     const uploadDates = photoDateInputs.map((input) => input.value);
 
-    if (files.length === 0) {
-        photoDateStatus.textContent = 'Escolha pelo menos uma foto para enviar.';
-        photoFileInput.focus();
-        return;
-    }
-    if (uploadDates.length !== files.length || uploadDates.includes('')) return;
+    if (files.length === 0 || uploadDates.length !== files.length || uploadDates.includes('')) return;
 
     submitBtn.disabled = true;
-    photoPickers.forEach((input) => { input.disabled = true; });
-    browsePhotoFiles.disabled = true;
+    photoFileInput.disabled = true;
     photoDateInputs.forEach((input) => { input.disabled = true; });
     let savedCount = 0;
     const failedNames = [];
@@ -412,7 +387,6 @@ form.addEventListener('submit', async function (e) {
         if (savedCount > 0) {
             form.reset();
             photoSelectionVersion++;
-            selectedPhotoFiles = [];
             photoDateInputs = [];
             photoDateFields.replaceChildren();
             photoDateStatus.textContent = '';
@@ -436,8 +410,7 @@ form.addEventListener('submit', async function (e) {
         }
     } finally {
         submitBtn.disabled = false;
-        photoPickers.forEach((input) => { input.disabled = false; });
-        browsePhotoFiles.disabled = false;
+        photoFileInput.disabled = false;
         photoDateInputs.forEach((input) => { input.disabled = false; });
         submitBtn.innerText = 'Enviar para o Site';
     }
