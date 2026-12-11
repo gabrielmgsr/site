@@ -119,8 +119,9 @@
         <div id="calendar-days" class="calendar-days"></div>
     </section>
 
-    <!-- Janela que exibirá todas as fotos de um doa selecionado -->
-    <div id="day-modal" class="modal" aria-hidden="true">
+    <!-- Janela que exibirá todas as fotos do dia selecionado -->
+    <div id="day-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="day-modal-title" aria-hidden="true">
+        <div id="day-modal-backdrop" class="modal-backdrop"></div>
         <div class="modal-content day-modal-content">
 
             <!-- Cabeçalho da galeria do dia -->
@@ -136,6 +137,7 @@
              </div>
 
              <!-- fotos do dia selecionado -->
+              <div id="day-photo-actions" class="photo-selection" hidden></div>
               <div id="day-photo-grid" class="gallery-grid"></div>
 
         </div>
@@ -145,6 +147,7 @@
     <!-- Seção da Galeria de fotos -->
     <section class="gallery-section">
         <h2>Nossos Momentos</h2>
+        <div id="gallery-photo-actions" class="photo-selection" hidden></div>
         <div id="gallery-grid" class="gallery-grid">
             <p style="grid-column: 1/-1; color: #82828c;">Carregando fotos...</p>
         </div>
@@ -194,7 +197,7 @@
         <div class="modal-backdrop" id="confirm-delete-backdrop"></div>
         <div class="modal-content password-box">
             <button type="button" id="confirm-delete-close" class="modal-close" aria-label="Fechar">✕</button>
-            <h3>Excluir Momento</h3>
+            <h3>Confirmar exclusão</h3>
             <p id="confirm-delete-text" class="subtitle" style="margin-bottom: 18px;">
                 Tem certeza que deseja apagar esta foto?
             </p>
@@ -217,9 +220,41 @@
         </div>
     </div>
 
+    <aside class="music-player" aria-label="Toca-discos">
+        <div class="music-player-main">
+            <div id="music-record" class="music-record" aria-hidden="true"></div>
+            <div class="music-player-info">
+                <p id="music-title" aria-live="polite">Carregando músicas…</p>
+                <div class="music-controls">
+                    <button type="button" id="music-prev" aria-label="Música anterior" title="Música anterior" disabled>⏮</button>
+                    <button type="button" id="music-play" aria-label="Reproduzir" title="Reproduzir" disabled>▶</button>
+                    <button type="button" id="music-next" aria-label="Próxima música" title="Próxima música" disabled>⏭</button>
+                    <button type="button" id="music-repeat" aria-label="Repetir esta música" title="Repetir esta música" aria-pressed="false" disabled>↻</button>
+                </div>
+            </div>
+        </div>
+        <audio id="music-audio" preload="none"></audio>
+        <details id="music-panel" class="music-panel">
+            <summary>Editar músicas</summary>
+            <button type="button" id="music-login">Entrar para editar</button>
+            <fieldset id="music-editor" hidden>
+                <form id="music-upload">
+                    <label for="music-files">Selecionar músicas do celular</label>
+                    <input type="file" id="music-files" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.webm" aria-describedby="music-upload-limit" multiple required>
+                    <small id="music-upload-limit">Até 25 MB por arquivo</small>
+                    <button type="submit" disabled>Enviar músicas</button>
+                </form>
+                <ul id="music-list" aria-label="Músicas do site"></ul>
+            </fieldset>
+            <p id="music-status" role="status"></p>
+        </details>
+    </aside>
+
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
     <script src="script.js"></script>
+    <script src="music.js"></script>
 </body>
 </html>
