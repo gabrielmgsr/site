@@ -289,66 +289,70 @@ const photoDateFields = document.getElementById('photo-date-fields');
 const photoDateStatus = document.getElementById('photo-date-status');
 const form = document.getElementById('photo-form');
 const submitBtn = form.querySelector('button[type="submit"]');
-let photoSelectionVersion = 0;
+let nextPhotoFieldId = 0;
 let selectedPhotos = [];
 
+function updatePhotoSelection() {
+    const count = selectedPhotos.length;
+    photoDateStatus.textContent = count === 1 ? '1 foto selecionada.' : `${count} fotos selecionadas.`;
+    submitBtn.disabled = count === 0;
+}
+
 photoFileInput.addEventListener('change', async () => {
-    const version = ++photoSelectionVersion;
     const files = Array.from(photoFileInput.files);
-    selectedPhotos = [];
-    photoDateFields.replaceChildren();
-    photoDateStatus.textContent = '';
-    submitBtn.disabled = files.length > 0;
     if (files.length === 0) return;
 
+    submitBtn.disabled = true;
+    photoFileInput.disabled = true;
+    photoFileInput.value = '';
     photoDateStatus.textContent = 'Lendo a data das fotos…';
-    const results = await Promise.all(files.map(detectPhotoDate));
-    if (version !== photoSelectionVersion) return;
-
-    selectedPhotos = results.map(({ date, fromFilename }, index) => {
-        const file = files[index];
-        const group = document.createElement('div');
-        group.className = 'input-group photo-date-field';
-        const input = document.createElement('input');
-        input.type = 'date';
-        input.id = `upload-photo-date-${index}`;
-        input.value = date;
-        input.required = true;
-        const label = document.createElement('label');
-        label.htmlFor = input.id;
-        label.textContent = file.name;
-        const source = document.createElement('small');
-        source.id = `${input.id}-source`;
-        source.textContent = fromFilename ? 'Sugestão pelo nome do arquivo' : date ? 'Data dos metadados' : 'Informe a data desta foto';
-        input.setAttribute('aria-describedby', source.id);
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'btn-lock';
-        remove.textContent = 'Remover da seleção';
-        remove.setAttribute('aria-label', `Remover ${file.name} da seleção`);
-        const entry = { file, input, remove };
-        remove.addEventListener('click', () => {
-            const position = selectedPhotos.indexOf(entry);
-            selectedPhotos.splice(position, 1);
-            group.remove();
-            const remaining = selectedPhotos.length;
-            photoDateStatus.textContent = remaining === 1 ? '1 foto selecionada.' : `${remaining} fotos selecionadas.`;
-            submitBtn.disabled = remaining === 0;
-            if (remaining === 0) photoFileInput.value = '';
-            const next = selectedPhotos[position] || selectedPhotos[position - 1];
-            (next?.remove || photoFileInput).focus();
-        });
-        group.append(label, input, source, remove);
-        photoDateFields.appendChild(group);
-        return entry;
-    });
-    photoDateStatus.textContent = '';
-    submitBtn.disabled = false;
+    try {
+        const dates = await Promise.all(files.map(detectPhotoDate));
+        dates.forEach(({ date, fromFilename }, index) => addPhotoToSelection(files[index], date, fromFilename));
+    } finally {
+        photoFileInput.disabled = false;
+        updatePhotoSelection();
+    }
 });
+
+function addPhotoToSelection(file, date, fromFilename) {
+    const group = document.createElement('div');
+    group.className = 'input-group photo-date-field';
+    const input = document.createElement('input');
+    input.type = 'date';
+    input.id = `upload-photo-date-${nextPhotoFieldId++}`;
+    input.value = date;
+    input.required = true;
+    const label = document.createElement('label');
+    label.htmlFor = input.id;
+    label.textContent = file.name;
+    const source = document.createElement('small');
+    source.id = `${input.id}-source`;
+    source.textContent = fromFilename ? 'Sugestão pelo nome do arquivo' : date ? 'Data dos metadados' : 'Informe a data desta foto';
+    input.setAttribute('aria-describedby', source.id);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn-lock';
+    remove.textContent = 'Remover da seleção';
+    remove.setAttribute('aria-label', `Remover ${file.name} da seleção`);
+    const entry = { file, input, remove };
+    remove.addEventListener('click', () => {
+        const position = selectedPhotos.indexOf(entry);
+        selectedPhotos.splice(position, 1);
+        group.remove();
+        if (!photoFileInput.disabled) updatePhotoSelection();
+        const next = selectedPhotos[position] || selectedPhotos[position - 1];
+        (next?.remove || photoFileInput).focus();
+    });
+    group.append(label, input, source, remove);
+    photoDateFields.appendChild(group);
+    selectedPhotos.push(entry);
+}
 
 // --- ENVIO DIRETO PARA O FIRESTORE (SUPORTA 1 OU VÁRIAS FOTOS) ---
 form.addEventListener('submit', async function (e) {
     e.preventDefault();
+    if (submitBtn.disabled) return;
 
     if (!auth.currentUser) {
         showFeedback('delete', 'Login necessário', 'Faça login com a senha antes de enviar fotos.');
@@ -403,7 +407,6 @@ form.addEventListener('submit', async function (e) {
 
         if (savedCount > 0) {
             form.reset();
-            photoSelectionVersion++;
             selectedPhotos = [];
             photoDateFields.replaceChildren();
             photoDateStatus.textContent = '';
@@ -426,7 +429,7 @@ form.addEventListener('submit', async function (e) {
             showFeedback('delete', 'Erro ao enviar', 'Nenhuma foto pôde ser enviada.');
         }
     } finally {
-        submitBtn.disabled = false;
+        submitBtn.disabled = selectedPhotos.length === 0;
         photoFileInput.disabled = false;
         selectedPhotos.forEach(({ input, remove }) => { input.disabled = remove.disabled = false; });
         submitBtn.innerText = 'Enviar para o Site';
