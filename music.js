@@ -107,5 +107,7 @@
     loadTracks().catch((error) => {
         console.error('Falha ao carregar músicas:', error);
         title.textContent = 'Músicas indisponíveis';
+    }).finally(() => {
+        window.dispatchEvent(new Event('site-music-ready'));
     });
 })();

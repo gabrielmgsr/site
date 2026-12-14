@@ -1,3 +1,52 @@
+.hero-photo.is-loading { visibility: hidden; }
+
+.page-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    background: #171518;
+    color: #ffb2c0;
+    font-weight: 600;
+}
+
+.page-loader[hidden] { display: none; }
+body:has(.page-loader:not([hidden])) { overflow: hidden; }
+
+.page-loader-hearts {
+    position: relative;
+    width: 96px;
+    aspect-ratio: 1;
+    color: #ff6b81;
+    animation: page-loader-spin 2.5s linear infinite;
+}
+
+.page-loader-hearts span {
+    position: absolute;
+    inset: calc(50% - 13px) auto auto calc(50% - 13px);
+    width: 26px;
+    font-size: 24px;
+    line-height: 26px;
+    transform: rotate(var(--angle, 0deg)) translateY(-34px) rotate(calc(-1 * var(--angle, 0deg)));
+}
+
+.page-loader-hearts span:nth-child(2) { --angle: 45deg; opacity: .85; }
+.page-loader-hearts span:nth-child(3) { --angle: 90deg; opacity: .7; }
+.page-loader-hearts span:nth-child(4) { --angle: 135deg; opacity: .55; }
+.page-loader-hearts span:nth-child(5) { --angle: 180deg; opacity: .4; }
+.page-loader-hearts span:nth-child(6) { --angle: 225deg; opacity: .4; }
+.page-loader-hearts span:nth-child(7) { --angle: 270deg; opacity: .55; }
+.page-loader-hearts span:nth-child(8) { --angle: 315deg; opacity: .7; }
+
+@keyframes page-loader-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .page-loader-hearts { animation: none; }
+}
+
 * {
     margin: 0;
     padding: 0;

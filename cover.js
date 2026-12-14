@@ -85,29 +85,38 @@
     }
 
     let coverRevision = 0;
+    let coverQueryReady = false;
+    let legacyQueryReady = false;
     async function displaySavedCover() {
+        if (!coverQueryReady || (!latestCoverRecord && !legacyQueryReady)) return;
         const revision = ++coverRevision;
         savedCover = latestCoverRecord || legacyCover;
-        if (!savedCover?.image || !savedCover.crop) {
-            hero.src = defaultCover;
-            hero.classList.remove('is-custom');
-            return;
-        }
-
         try {
-            const image = await decodeImage(savedCover.image);
-            if (revision !== coverRevision) return;
-            const canvas = document.createElement('canvas');
-            canvas.width = 1280;
-            canvas.height = 720;
-            drawCrop(image, canvas, savedCover.crop);
-            hero.src = canvas.toDataURL('image/jpeg', .9);
-            hero.classList.add('is-custom');
+            if (savedCover?.image && savedCover.crop) {
+                const image = await decodeImage(savedCover.image);
+                if (revision !== coverRevision) return;
+                const canvas = document.createElement('canvas');
+                canvas.width = 1280;
+                canvas.height = 720;
+                drawCrop(image, canvas, savedCover.crop);
+                hero.src = canvas.toDataURL('image/jpeg', .9);
+                hero.classList.add('is-custom');
+            } else {
+                hero.src = defaultCover;
+                hero.classList.remove('is-custom');
+            }
+            await hero.decode();
         } catch (error) {
             console.error('Falha ao mostrar a capa:', error);
             if (revision === coverRevision) {
                 hero.src = defaultCover;
                 hero.classList.remove('is-custom');
+                await hero.decode().catch(() => {});
+            }
+        } finally {
+            if (revision === coverRevision) {
+                hero.classList.remove('is-loading');
+                window.dispatchEvent(new Event('site-cover-ready'));
             }
         }
     }
@@ -124,21 +133,29 @@
         }
     }
 
-    photoCollection.where('date', '==', coverMarker).onSnapshot((snapshot) => {
+    photoCollection.where('date', '==', coverMarker).onSnapshot({ includeMetadataChanges: true }, (snapshot) => {
         const covers = snapshot.docs.map(readCoverRecord).filter(Boolean);
         covers.sort((first, second) => second.savedAt - first.savedAt || second.id.localeCompare(first.id));
         const newest = covers[0];
-        if (newest?.id !== latestCoverRecord?.id) {
+        if (!coverQueryReady && snapshot.metadata.fromCache) return;
+        if (!coverQueryReady || newest?.id !== latestCoverRecord?.id) {
+            coverQueryReady = true;
             latestCoverRecord = newest;
             displaySavedCover();
         }
-    }, (error) => console.error('Falha ao consultar a capa:', error));
+    }, (error) => {
+        console.error('Falha ao consultar a capa:', error);
+        coverQueryReady = true;
+        displaySavedCover();
+    });
 
     photoCollection.doc('capa-do-site').get().then((snapshot) => {
         legacyCover = snapshot.data();
-        if (!latestCoverRecord && legacyCover) displaySavedCover();
     }).catch(() => {
         // Projetos antigos podem permitir a listagem, mas bloquear a leitura de um documento isolado.
+    }).finally(() => {
+        legacyQueryReady = true;
+        if (!latestCoverRecord) displaySavedCover();
     });
 
     async function loadDraft(source, settings, optimize = false) {

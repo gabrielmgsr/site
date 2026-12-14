@@ -5,12 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Amanda &amp; Marcos</title>
-    <link rel="stylesheet" href="style.css?v=editar-calendario-1">
+    <link rel="stylesheet" href="style.css?v=carregando-1">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Great+Vibes&display=swap" rel="stylesheet">
 </head>
 <body>
+    <div id="page-loader" class="page-loader" role="status">
+        <div class="page-loader-hearts" aria-hidden="true">
+            <span>♥</span><span>♥</span><span>♥</span><span>♥</span>
+            <span>♥</span><span>♥</span><span>♥</span><span>♥</span>
+        </div>
+        <p>Carregando…</p>
+    </div>
+    <script>
+        (() => {
+            const loader = document.getElementById('page-loader');
+            const pending = new Set(['site-cover-ready', 'site-gallery-ready', 'site-music-ready']);
+            let loaded = false;
+            let timeout;
+            const reveal = () => {
+                clearTimeout(timeout);
+                loader.hidden = true;
+                document.querySelector('.site-shell')?.removeAttribute('inert');
+            };
+            window.addEventListener('load', () => {
+                loaded = true;
+                if (pending.size) timeout = setTimeout(reveal, 12000);
+                else reveal();
+            }, { once: true });
+            pending.forEach((event) => window.addEventListener(event, () => {
+                pending.delete(event);
+                if (loaded && !pending.size) reveal();
+            }, { once: true }));
+        })();
+    </script>
 
-    <main class="site-shell">
+    <main class="site-shell" inert>
         <header class="hero" id="inicio">
             <div class="nomes-container">
                 <h1 class="nomes-linha">
@@ -21,7 +50,7 @@
                 <p class="subtitle">Cada segundo ao seu lado é especial</p>
             </div>
             <div class="hero-media">
-                <img class="hero-photo" id="hero-photo" src="assets/capa-memorias.jpg" width="1536" height="1024" alt="">
+                <img class="hero-photo is-loading" id="hero-photo" src="assets/capa-memorias.jpg" width="1536" height="1024" alt="">
                 <button type="button" id="edit-hero-cover" class="hero-edit-button">Editar capa</button>
             </div>
         </header>
@@ -311,8 +340,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
-    <script src="script.js?v=editar-calendario-1"></script>
-    <script src="music.js?v=memorias-1"></script>
-    <script src="cover.js?v=3"></script>
+    <script src="script.js?v=carregando-2"></script>
+    <script src="music.js?v=carregando-2"></script>
+    <script src="cover.js?v=carregando-1"></script>
 </body>
 </html>

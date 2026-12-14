@@ -1422,11 +1422,16 @@ db.collection('momentos')
             latestSnapshotDocs = snapshot.docs;
             renderGallery();
             renderCalendar();
+            const previews = document.querySelectorAll('#gallery-preview img, #calendar-days img');
+            Promise.allSettled(Array.from(previews, (image) => image.decode())).then(() => {
+                window.dispatchEvent(new Event('site-gallery-ready'));
+            });
         },
         (error) => {
             console.error('Erro ao ler momentos:', error);
             galleryGrid.innerHTML = '<p style="grid-column: 1/-1; color: #ff6b81;">Não foi possível carregar as fotos. Verifique as regras do Cloud Firestore.</p>';
             gallerySelection.reset(true);
             gallerySelection.finish();
+            window.dispatchEvent(new Event('site-gallery-ready'));
         }
     );
