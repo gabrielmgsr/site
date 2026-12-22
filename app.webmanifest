@@ -1,0 +1,10 @@
+{
+  "name": "Amanda & Marcos",
+  "short_name": "A & M",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#2b2028",
+  "background_color": "#1a1a1e",
+  "icons": [{ "src": "heart.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
