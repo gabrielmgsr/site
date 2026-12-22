@@ -108,6 +108,11 @@ function showFeedback(type, title, message) {
 
 // --- MODAL DE SENHA ---
 const passwordActions = {
+    resetDating: {
+        heading: 'Descartar contador da aliança',
+        instruction: 'Digite a senha do site para continuar. Você ainda poderá cancelar antes de apagar a data.',
+        button: 'Continuar'
+    },
     dating: {
         heading: 'Preparar segundo contador',
         instruction: 'Digite a senha do site para liberar o botão. A contagem só começa quando você tocar nele.',
@@ -311,8 +316,24 @@ const prepareDating = document.getElementById('prepare-dating');
 const startDating = document.getElementById('start-dating');
 const datingStatus = document.getElementById('dating-status');
 const discardDating = document.getElementById('discard-dating');
-discardDating.addEventListener('click', () => {
-    if (datingStart || startDating.disabled || !confirm('Descartar o horário pendente e aguardar um novo clique?')) return;
+const datingConfirm = document.getElementById('dating-confirm');
+function askDatingDiscard(stamp, pending) {
+    document.getElementById('dating-confirm-title').textContent = pending
+        ? 'Descartar o horário pendente?' : 'Descartar o contador da aliança?';
+    document.getElementById('dating-confirm-date').textContent = stamp;
+    document.getElementById('dating-confirm-copy').textContent = pending
+        ? 'O horário deste clique será apagado. Você poderá registrar a entrega novamente.'
+        : 'A data da entrega será apagada para vocês dois. O primeiro contador continuará igual. Essa ação não pode ser desfeita.';
+    datingConfirm.returnValue = 'cancel';
+    datingConfirm.showModal();
+    return new Promise(resolve => {
+        datingConfirm.addEventListener('close', () => resolve(datingConfirm.returnValue === 'discard'), { once: true });
+    });
+}
+
+discardDating.addEventListener('click', async () => {
+    if (datingStart || startDating.disabled || !clickedAt) return;
+    if (!await askDatingDiscard(clickedAt.toLocaleString('pt-BR'), true) || datingStart) return;
     clickedAt = undefined;
     try { sessionStorage.removeItem(pendingDatingKey); } catch (error) { console.warn(error); }
     discardDating.hidden = true;
@@ -388,9 +409,55 @@ function readDatingDate(snapshot) {
     return date;
 }
 
+const resetDating = document.getElementById('reset-dating');
+const resetError = document.getElementById('reset-dating-error');
+
+function clearDating() {
+    datingStart = clickedAt = undefined;
+    datingRows = [];
+    datingMilestones.open = false;
+    document.getElementById('dating').hidden = true;
+    startDating.disabled = false;
+    startDating.textContent = '♡ Registrar entrega da aliança';
+    prepareDating.hidden = false;
+    resetError.textContent = '';
+}
+
+resetDating.addEventListener('click', () => {
+    const target = datingStart;
+    if (!target || resetDating.disabled) return;
+    resetError.textContent = '';
+    openPasswordModal('resetDating', async () => {
+        if (datingStart !== target) return;
+        const stamp = document.getElementById('dating-date').textContent;
+        if (!await askDatingDiscard(stamp, false) || datingStart !== target) return;
+        resetDating.disabled = true;
+        try {
+            await db.runTransaction(async transaction => {
+                const snapshot = await transaction.get(datingRef);
+                if (!snapshot.exists) return;
+                if (readDatingDate(snapshot).getTime() !== target.getTime()) {
+                    throw new Error('A data foi alterada em outro dispositivo.');
+                }
+                transaction.delete(datingRef);
+            });
+            if (datingStart === target) clearDating();
+            if (!datingStart) {
+                milestones.open = true;
+                prepareDating.focus();
+            }
+        } catch (error) {
+            resetError.textContent = 'Não foi possível descartar o contador. ' + (error.code || error.message);
+        } finally {
+            resetDating.disabled = false;
+        }
+    });
+});
+
 datingRef.onSnapshot(snapshot => {
     if (snapshot.exists) showDating(readDatingDate(snapshot));
-    else if (!datingStart && startDating.hidden) prepareDating.hidden = false;
+    else if (datingStart) clearDating();
+    else if (startDating.hidden) prepareDating.hidden = false;
 }, error => {
     console.error(error);
     datingStatus.textContent = 'Não foi possível carregar o segundo contador. Recarregue a página.';
