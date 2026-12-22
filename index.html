@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Amanda &amp; Marcos</title>
-    <link rel="stylesheet" href="style.css?v=carregando-1">
+    <link rel="stylesheet" href="style.css?v=galeria-4">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Great+Vibes&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -56,7 +56,8 @@
         </header>
 
         <!-- Seção do Contador -->
-        <section class="counter-section" aria-label="Estamos juntos há">
+        <section class="counter-section" aria-label="Desde que nos conhecemos">
+            <h2 class="counter-title">Desde que nos conhecemos</h2>
             <div id="counter" class="counter-grid">
                 <div class="time-box">
                     <span id="years">0</span>
@@ -83,10 +84,27 @@
                     <p>Segundos</p>
                 </div>
             </div>
+            <p class="counter-date">24/08/2026</p>
+            <button type="button" class="dating-button" id="start-dating" hidden>♡ Registrar entrega da aliança</button>
+            <p id="dating-status" role="status"></p>
+            <button type="button" class="dating-button" id="discard-dating" hidden>Descartar horário pendente</button>
             <details class="milestones" id="relationship-milestones">
-                <summary>Datas do casal</summary>
+                <summary>Datas do casal · Quando nos conhecemos</summary>
+                <button type="button" class="dating-button" id="prepare-dating" hidden>Preparar segundo contador</button>
                 <div class="milestones-panel" tabindex="0" aria-label="Marcos do relacionamento">
                     <ul id="milestone-list"></ul>
+                </div>
+            </details>
+        </section>
+
+        <section class="counter-section" id="dating" aria-label="Desde a entrega da aliança" hidden>
+            <h2 class="counter-title">Desde a entrega da aliança</h2>
+            <div id="dating-counter" class="counter-grid"></div>
+            <time id="dating-date" class="counter-date"></time>
+            <details class="milestones" id="dating-milestones">
+                <summary>Datas do casal · Entrega da aliança</summary>
+                <div class="milestones-panel" tabindex="0" aria-label="Aniversários da entrega da aliança">
+                    <ul></ul>
                 </div>
             </details>
         </section>
@@ -340,7 +358,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
-    <script src="script.js?v=carregando-2"></script>
+    <script src="script.js?v=entrega-1"></script>
     <script src="music.js?v=carregando-2"></script>
     <script src="cover.js?v=carregando-1"></script>
 </body>

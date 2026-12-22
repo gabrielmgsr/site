@@ -1116,6 +1116,36 @@ body {
     box-shadow: none;
 }
 
+.site-shell .counter-section .counter-title {
+    margin: 4px 0 12px;
+    color: var(--rose-light);
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    text-align: center;
+}
+#dating {
+    background: linear-gradient(120deg, #352631, #2b2028);
+    border-color: #673747;
+}
+.counter-date {
+    display: block;
+    font-variant-numeric: tabular-nums;
+}
+.site-shell .counter-section { text-align: center; }
+.counter-date, #dating-status:not(:empty) { margin: 10px auto 0; text-align: center; font-size: .85rem; color: var(--rose-light); }
+.dating-button:not([hidden]) {
+    display: block;
+    margin: 16px auto 8px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 24px;
+    background: var(--rose-light);
+    color: #2b2028;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.dating-button:disabled { opacity: .65; cursor: wait; }
+
 .site-shell .counter-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
 .site-shell .time-box { padding: 0 1px; border: 0; border-radius: 0; background: transparent; }
 .site-shell .time-box + .time-box { border-left: 1px solid #573446; }
@@ -1165,7 +1195,39 @@ body {
 .gallery-details { margin-top: 9px; }
 .gallery-details summary { padding: 6px; cursor: pointer; color: var(--rose-light); font-size: .83rem; }
 .gallery-details[open] summary { margin-bottom: 8px; }
-.site-shell .gallery-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.site-shell .gallery-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 125px), 1fr));
+    gap: 10px;
+}
+.gallery-grid .photo-card { min-width: 0; }
+.gallery-grid .photo-card img { height: auto; aspect-ratio: 1; }
+.gallery-grid .photo-info { padding: 8px; overflow-wrap: anywhere; }
+.gallery-grid .photo-date { margin: 0; font-size: .72rem; }
+.gallery-grid .photo-caption { margin: 0; font-size: .8rem; }
+.gallery-grid .photo-select-option { padding: 6px; font-size: .75rem; }
+.gallery-grid .card-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 4px;
+}
+.gallery-grid .card-actions button {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 38px;
+    padding: 0;
+}
+.gallery-grid .card-actions svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.gallery-grid .btn-delete:not(:hover) { background: transparent; color: var(--rose); }
 
 .site-shell .music-player { position: static; width: auto; color: var(--ink); text-align: left; }
 .site-shell .music-player-main { gap: clamp(10px, 3.5vw, 22px); }
@@ -1249,20 +1311,16 @@ body {
 
 @media (min-width: 960px) {
     .site-shell {
-        width: min(calc(100% - 64px), 1320px);
+        width: min(calc(100% - 64px), 1020px);
         display: grid;
-        grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
         align-items: start;
-        gap: 28px;
-        margin: 32px auto 10px;
+        gap: 22px;
+        margin: 24px auto 10px;
         border: 0;
         border-radius: 0;
         background: transparent;
         box-shadow: none;
-    }
-
-    .site-shell > :is(.hero, .counter-section, .top-upload-btn, .admin-section, footer, .bottom-nav) {
-        grid-column: 1 / -1;
     }
 
     .site-shell .hero {
@@ -1276,9 +1334,9 @@ body {
     }
 
     .hero .nomes-container { padding: 28px 14px; }
-    .hero .nome { font-size: clamp(3.7rem, 5.6vw, 6rem); }
+    .hero .nome { font-size: clamp(3.7rem, 5.6vw, 4.5rem); }
     .hero-photo {
-        height: clamp(300px, 31vw, 430px);
+        height: clamp(300px, 31vw, 335px);
         margin: 0;
         border-radius: 0;
         mask-image: linear-gradient(90deg, transparent, #000 24%);
@@ -1289,8 +1347,8 @@ body {
     }
 
     .site-shell .counter-section { padding: 14px; }
-    .site-shell .calendar-section { grid-column: 1; }
-    .moments-column { grid-column: 2; display: grid; min-width: 0; gap: 23px; }
+    .moments-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .site-shell .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
     .calendar-panel .calendar-day { min-height: 56px; }
     .calendar-panel .calendar-photo-count { top: 3px; right: 3px; }
     .site-shell .top-upload-btn { justify-self: center; margin: 0; }
@@ -1375,12 +1433,12 @@ body {
 .cover-adjustments input { width: 100%; accent-color: var(--rose); }
 .cover-dialog button:disabled { opacity: .5; cursor: default; }
 
-.milestones { margin-top: 8px; }
+.milestones { margin-top: 12px; }
 .milestones summary {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 3px 10px;
+    padding: 7px 12px;
     border: 1px solid #673747;
     border-radius: 999px;
     color: var(--rose-light);

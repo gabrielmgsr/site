@@ -12,7 +12,7 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 // E-mail compartilhado cadastrado no Firebase Authentication
-const SHARED_EMAIL = "amandamarcoscasal@gamil.com";
+const SHARED_EMAIL = "amandamarcoscasal@gmail.com";
 
 const btnTopUpload = document.getElementById('btn-top-upload');
 const btnLockUpload = document.getElementById('btn-lock-upload');
@@ -108,6 +108,11 @@ function showFeedback(type, title, message) {
 
 // --- MODAL DE SENHA ---
 const passwordActions = {
+    dating: {
+        heading: 'Preparar segundo contador',
+        instruction: 'Digite a senha do site para liberar o botão. A contagem só começa quando você tocar nele.',
+        button: 'Liberar botão'
+    },
     upload: {
         heading: 'Enviar fotos',
         instruction: 'Digite a senha do site para abrir o formulário de envio.',
@@ -228,37 +233,52 @@ auth.onAuthStateChanged((user) => {
 // 24 de Agosto de 2026 (mês começa em 0: 7 = Agosto)
 const startDate = new Date(2026, 7, 24, 0, 0, 0);
 const milestones = document.getElementById('relationship-milestones');
-const milestoneList = document.getElementById('milestone-list');
 const milestoneFormat = new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
 });
-const monthMilestones = Array.from({ length: 8 }, (_, index) => {
-    const months = index + 4;
-    return { months, label: `${months} meses` };
+const monthMilestones = Array.from({ length: 11 }, (_, index) => {
+    const months = index + 1;
+    return { months, label: months === 1 ? '1 mês' : `${months} meses` };
 });
 const yearMilestones = Array.from({ length: 80 }, (_, index) => {
     const years = index + 1;
     return { months: years * 12, label: years === 1 ? '1 ano' : `${years} anos` };
 });
-const milestoneRows = [...monthMilestones, ...yearMilestones].map(({ label, months }) => {
-    const date = new Date(
-        startDate.getFullYear(), startDate.getMonth() + months, startDate.getDate(),
-        startDate.getHours(), startDate.getMinutes(), startDate.getSeconds()
-    );
-    const row = document.createElement('li');
-    const name = document.createElement('strong');
-    name.textContent = label;
-    const time = document.createElement('time');
-    time.dateTime = date.toISOString();
-    time.textContent = milestoneFormat.format(date);
-    const countdown = document.createElement('small');
-    row.append(name, time, countdown);
-    milestoneList.appendChild(row);
-    return { date, countdown };
-});
+function anniversary(start, offset) {
+    const date = new Date(start);
+    date.setMonth(start.getMonth() + offset + 1, 0);
+    date.setDate(Math.min(start.getDate(), date.getDate()));
+    return date;
+}
+
+function buildMilestones(panel, start) {
+    const milestoneList = panel.querySelector('ul');
+    milestoneList.replaceChildren();
+    return [...monthMilestones, ...yearMilestones].map(({ label, months }) => {
+        const date = anniversary(start, months);
+        const row = document.createElement('li');
+        const name = document.createElement('strong');
+        name.textContent = label;
+        const time = document.createElement('time');
+        time.dateTime = date.toISOString();
+        time.textContent = milestoneFormat.format(date);
+        const countdown = document.createElement('small');
+        row.append(name, time, countdown);
+        milestoneList.appendChild(row);
+        return { date, countdown, row };
+    });
+}
+
+const datingMilestones = document.getElementById('dating-milestones');
+const meetingRows = buildMilestones(milestones, startDate);
+let datingRows = [];
 
 function updateMilestones(now = new Date()) {
-    if (!milestones.open) return;
+    if (milestones.open) updateCountdowns(meetingRows, now);
+    if (datingMilestones.open) updateCountdowns(datingRows, now);
+}
+
+function updateCountdowns(milestoneRows, now) {
     milestoneRows.forEach(({ date, countdown }) => {
         const remaining = Math.ceil((date - now) / 1000);
         if (remaining <= 0) {
@@ -272,42 +292,156 @@ function updateMilestones(now = new Date()) {
     });
 }
 
-milestones.addEventListener('toggle', () => updateMilestones());
+function positionMilestones(details, rows, now = new Date()) {
+    if (!details.open || !rows.length) return;
+    updateCountdowns(rows, now);
+    // Mantém o marco deste mês no topo mesmo depois do dia do aniversário.
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const current = rows.find(({ date }) => date >= monthStart) || rows[rows.length - 1];
+    const panel = details.querySelector('.milestones-panel');
+    panel.scrollTop += current.row.getBoundingClientRect().top
+        - panel.getBoundingClientRect().top - panel.clientTop;
+}
+
+milestones.addEventListener('toggle', () => positionMilestones(milestones, meetingRows));
+datingMilestones.addEventListener('toggle', () => positionMilestones(datingMilestones, datingRows));
+
+const datingRef = db.collection('momentos').doc('entrega-alianca');
+const prepareDating = document.getElementById('prepare-dating');
+const startDating = document.getElementById('start-dating');
+const datingStatus = document.getElementById('dating-status');
+const discardDating = document.getElementById('discard-dating');
+discardDating.addEventListener('click', () => {
+    if (datingStart || startDating.disabled || !confirm('Descartar o horário pendente e aguardar um novo clique?')) return;
+    clickedAt = undefined;
+    try { sessionStorage.removeItem(pendingDatingKey); } catch (error) { console.warn(error); }
+    discardDating.hidden = true;
+    startDating.textContent = '♡ Registrar entrega da aliança';
+    datingStatus.textContent = '';
+});
+const datingGrid = document.getElementById('dating-counter');
+let datingStart;
+let clickedAt;
+const pendingDatingKey = 'entrega-alianca-pendente';
+try {
+    const savedAt = sessionStorage.getItem(pendingDatingKey);
+    if (savedAt && Number.isFinite(Date.parse(savedAt))) clickedAt = new Date(savedAt);
+} catch (error) {
+    console.warn(error);
+}
+
+for (const box of document.querySelectorAll('#counter .time-box')) {
+    const copy = box.cloneNode(true);
+    const value = copy.querySelector('span');
+    value.id = 'dating-' + value.id;
+    datingGrid.appendChild(copy);
+}
+
+function elapsedParts(start, now) {
+    if (now < start) return [0, 0, 0, 0, 0, 0];
+    let months = (now.getFullYear() - start.getFullYear()) * 12 + now.getMonth() - start.getMonth();
+    if (anniversary(start, months) > now) months--;
+    const seconds = Math.floor((now - anniversary(start, months)) / 1000);
+    return [Math.floor(months / 12), months % 12, Math.floor(seconds / 86400),
+        Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
+}
+
+function renderCounter(start, now, prefix = '') {
+    const parts = elapsedParts(start, now);
+    ['years', 'months', 'days', 'hours', 'minutes', 'seconds'].forEach((unit, i) => {
+        document.getElementById(prefix + unit).textContent = String(parts[i]).padStart(i < 3 ? 1 : 2, '0');
+    });
+}
 
 function updateCounter() {
     const now = new Date();
     updateMilestones(now);
-    const diff = now - startDate;
-    if (diff < 0) return;
-
-    const seconds = Math.floor(diff / 1000) % 60;
-    const minutes = Math.floor(diff / (1000 * 60)) % 60;
-    const hours = Math.floor(diff / (1000 * 60 * 60)) % 24;
-
-    let years = now.getFullYear() - startDate.getFullYear();
-    let months = now.getMonth() - startDate.getMonth();
-    let days = now.getDate() - startDate.getDate();
-
-    if (days < 0) {
-        months--;
-        const previousMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-        days += previousMonth.getDate();
-    }
-    if (months < 0) {
-        years--;
-        months += 12;
-    }
-
-    document.getElementById('years').innerText = years;
-    document.getElementById('months').innerText = months;
-    document.getElementById('days').innerText = days;
-    document.getElementById('hours').innerText = String(hours).padStart(2, '0');
-    document.getElementById('minutes').innerText = String(minutes).padStart(2, '0');
-    document.getElementById('seconds').innerText = String(seconds).padStart(2, '0');
+    renderCounter(startDate, now);
+    if (datingStart) renderCounter(datingStart, now, 'dating-');
 }
 
 setInterval(updateCounter, 1000);
 updateCounter();
+
+function showDating(date) {
+    try { sessionStorage.removeItem(pendingDatingKey); } catch (error) { console.warn(error); }
+    if (datingStart?.getTime() === date.getTime()) return;
+    datingRows = buildMilestones(datingMilestones, date);
+    datingStart = date;
+    discardDating.hidden = prepareDating.hidden = startDating.hidden = true;
+    datingStatus.textContent = '';
+    const stamp = document.getElementById('dating-date');
+    stamp.dateTime = date.toISOString();
+    const localTime = date.toLocaleString('pt-BR', {
+        timeZone: 'Etc/GMT+4', // Na convenção Etc/GMT, +4 corresponde a UTC−4.
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+    stamp.textContent = localTime + ' UTC−4';
+    updateCounter();
+    document.getElementById('dating').hidden = false;
+}
+
+function readDatingDate(snapshot) {
+    const date = snapshot.get('startedAt')?.toDate() ?? new Date(snapshot.get('desc'));
+    if (!Number.isFinite(date.getTime())) throw new Error('Data de entrega da aliança inválida');
+    return date;
+}
+
+datingRef.onSnapshot(snapshot => {
+    if (snapshot.exists) showDating(readDatingDate(snapshot));
+    else if (!datingStart && startDating.hidden) prepareDating.hidden = false;
+}, error => {
+    console.error(error);
+    datingStatus.textContent = 'Não foi possível carregar o segundo contador. Recarregue a página.';
+});
+
+prepareDating.addEventListener('click', () => openPasswordModal('dating', () => {
+    if (datingStart) return;
+    milestones.open = false;
+    prepareDating.hidden = true;
+    startDating.hidden = false;
+    startDating.focus();
+    datingStatus.textContent = 'O próximo toque em “Registrar entrega da aliança” vai registrar a data e a hora.';
+    if (clickedAt) {
+        discardDating.hidden = false;
+        startDating.textContent = 'Tentar salvar novamente';
+        datingStatus.textContent = 'Horário pendente: ' + clickedAt.toLocaleString('pt-BR');
+    }
+}));
+
+startDating.addEventListener('click', async () => {
+    if (datingStart || startDating.disabled) return;
+    clickedAt ??= new Date();
+    try { sessionStorage.setItem(pendingDatingKey, clickedAt.toISOString()); } catch (error) { console.warn(error); }
+    startDating.disabled = true;
+    discardDating.hidden = true;
+    datingStatus.textContent = 'Salvando o horário da entrega da aliança…';
+    try {
+        const saved = await db.runTransaction(async transaction => {
+            const snapshot = await transaction.get(datingRef);
+            if (snapshot.exists) return readDatingDate(snapshot);
+            // Mesmo formato da capa, sem timestamp para não entrar na galeria.
+            transaction.set(datingRef, {
+                image: '',
+                date: 'entrega-alianca',
+                desc: clickedAt.toISOString()
+            });
+            return clickedAt;
+        });
+        showDating(saved);
+    } catch (error) {
+        console.error(error);
+        if (datingStart) return;
+        const reason = error.code === 'permission-denied'
+            ? 'O Firebase negou a gravação. Verifique as regras do Firestore.'
+            : 'Não foi possível salvar. Verifique a conexão e tente novamente.';
+        datingStatus.textContent = reason + ' (' + (error.code || error.message) + ') Horário pendente: ' + clickedAt.toLocaleString('pt-BR');
+        startDating.textContent = 'Tentar salvar novamente';
+        startDating.disabled = false;
+        discardDating.hidden = false;
+    }
+});
 
 // --- COMPRESSÃO DA IMAGEM NO NAVEGADOR ---
 function compressImage(file, maxWidth = 800, quality = 0.7) {
@@ -1376,8 +1510,12 @@ function renderGallery(refreshPreview = true) {
                 </div>
             </div>
             <div class="card-actions">
-                <button type="button" class="btn-download">Baixar Foto 📥</button>
-                <button type="button" class="btn-delete">Excluir Foto 🗑️</button>
+                <button type="button" class="btn-download" aria-label="Baixar foto" title="Baixar foto">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+                </button>
+                <button type="button" class="btn-delete" aria-label="Excluir foto" title="Excluir foto">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+                </button>
             </div>
         `;
 
