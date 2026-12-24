@@ -1268,18 +1268,6 @@ body {
 .music-player-info h2 { color: var(--rose-light); font-size: clamp(1.05rem, 3.7vw, 1.35rem); }
 .music-player-info #music-title { color: var(--muted); font-weight: 400; }
 #music-progress { display: block; width: 100%; height: 19px; margin-top: 6px; accent-color: var(--rose); }
-#music-progress[hidden] { display: none; }
-.music-video {
-    display: block;
-    width: min(100%, 640px);
-    aspect-ratio: 16 / 9;
-    min-height: 200px;
-    margin: 16px auto 10px;
-    border: 0;
-    border-radius: 14px;
-    background: #100d10;
-}
-.music-link { display: block; text-align: center; font-size: .85rem; color: var(--rose-light); }
 #music-progress:disabled { opacity: .5; }
 .site-shell .music-controls { justify-content: center; gap: clamp(6px, 3vw, 18px); margin-top: 10px; }
 .site-shell .music-controls button { flex: 0 1 52px; border: 0; border-radius: 50%; color: var(--rose-light); background: transparent; }
@@ -1435,6 +1423,58 @@ body {
     color: var(--ink);
     text-align: left;
 }
+#proposal { max-width: 410px; text-align: center; background: linear-gradient(150deg, #352631, #211b21); }
+#proposal::backdrop { background: #100b10cc; backdrop-filter: blur(5px); }
+#proposal-form > span { color: var(--rose); font-size: 2.5rem; line-height: 1; }
+#proposal-title { font-size: clamp(1.25rem, 5vw, 1.55rem); line-height: 1.3; }
+#proposal .dating-button { margin: 6px auto 0; min-width: 150px; font-size: 1.2rem; }
+#celebration {
+    inset: 0;
+    margin: auto;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: none;
+    background: radial-gradient(ellipse at center, #602638ab, transparent 72%);
+    color: var(--rose-light);
+    text-align: center;
+}
+#celebration[open] { display: grid; place-items: center; }
+#celebration::backdrop { background: #140a12eb; backdrop-filter: blur(8px); }
+.celebration-card { position: relative; width: min(92%, 650px); padding: 24px 0; }
+.celebration-card h2 { font: 400 clamp(2.5rem, 10vw, 5rem) 'Great Vibes', cursive; color: #ffe2ea; }
+.celebration-card p { font-size: .9rem; }
+#celebration-clock { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 28px auto; }
+#celebration-clock .time-box {
+    padding: 14px 0;
+    background: #301c29ef;
+    border: 1px solid #894459;
+    border-radius: 16px;
+    min-width: 0;
+}
+#celebration-clock span { color: #ffd7df; font-size: 2rem; font-variant-numeric: tabular-nums; }
+#celebration-clock p { color: var(--rose-light); font-size: .72rem; }
+#heart-burst { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.celebration-card { text-shadow: 0 2px 12px #140a12, 0 0 5px #140a12; }
+@media (max-width: 580px) {
+    #celebration-clock { grid-template-columns: repeat(3, 1fr); max-width: 340px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    #celebration[open] .time-box { animation: drop-number .8s cubic-bezier(.22,.7,.28,1) calc(var(--order) * .22s) both; }
+    #celebration[open] h2 { animation: reveal-yes .65s ease-out both; }
+}
+@keyframes drop-number {
+    0% { transform: translateY(-60vh) rotate(-10deg); opacity: 0; }
+    65% { transform: translateY(6px); opacity: 1; }
+    82% { transform: translateY(-5px); }
+    100% { transform: none; }
+}
+@keyframes reveal-yes {
+    from { transform: scale(.76); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+#proposal-close { padding: 8px; color: var(--muted); background: transparent; border: 0; cursor: pointer; }
 #dating-confirm { max-width: 410px; text-align: center; }
 #dating-confirm::backdrop { background: #100b10cc; backdrop-filter: blur(5px); }
 #dating-confirm-date {

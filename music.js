@@ -87,6 +87,11 @@
     });
 
     async function loadTracks() {
+        if (location.protocol === 'file:') {
+            tracks = [{ title: audio.dataset.title, url: audio.src }];
+            selectTrack(tracks[0]);
+            return;
+        }
         const playlistUrl = new URL('musicas/playlist.json', document.baseURI);
         const response = await fetch(playlistUrl, { cache: 'no-cache' });
         if (!response.ok) throw new Error('Falha ao carregar a lista de músicas');
@@ -96,15 +101,7 @@
             title,
             url: new URL(encodeURIComponent(file), playlistUrl).href
         }));
-        if (tracks.length) {
-            selectTrack(tracks[0]);
-        } else {
-            title.textContent = 'Lisboa · ANAVITÓRIA e Lenine';
-            progress.hidden = true;
-            byId('musica').querySelector('.music-controls').replaceWith(
-                byId('lisboa-player').content.cloneNode(true)
-            );
-        }
+        selectTrack(tracks[0] || null);
     }
 
     audio.addEventListener('error', () => {

@@ -114,9 +114,9 @@ const passwordActions = {
         button: 'Continuar'
     },
     dating: {
-        heading: 'Preparar segundo contador',
-        instruction: 'Digite a senha do site para liberar o botão. A contagem só começa quando você tocar nele.',
-        button: 'Liberar botão'
+        heading: 'Sincronizar a data',
+        instruction: 'Digite a senha do site para compartilhar o horário do sim nos dois celulares.',
+        button: 'Sincronizar'
     },
     upload: {
         heading: 'Enviar fotos',
@@ -314,6 +314,92 @@ datingMilestones.addEventListener('toggle', () => positionMilestones(datingMiles
 const datingRef = db.collection('momentos').doc('entrega-alianca');
 const prepareDating = document.getElementById('prepare-dating');
 const startDating = document.getElementById('start-dating');
+const proposal = document.getElementById('proposal');
+const celebration = document.getElementById('celebration');
+const burst = document.getElementById('heart-burst');
+const celebrationClock = document.getElementById('celebration-clock');
+
+let celebrationFrame;
+function celebrate() {
+    celebration.showModal();
+    updateCounter();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = burst.getContext('2d');
+    if (!ctx) return;
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    const width = burst.clientWidth;
+    const height = burst.clientHeight;
+    burst.width = width * scale;
+    burst.height = height * scale;
+    ctx.scale(scale, scale);
+    const heart = new Path2D('M0 8 C-2 6 -10 1 -9 -5 C-8 -10 -2 -10 0 -6 C2 -10 8 -10 9 -5 C10 1 2 6 0 8Z');
+    const star = new Path2D('M0 -10 Q1 -1 7 0 Q1 1 0 10 Q-1 1 -7 0 Q-1 -1 0 -10Z');
+    const colors = ['#ff5478', '#ffb2c0', '#fff0f5', '#ff819a', '#e53768'];
+    const particles = [];
+    // Abertura, seis impactos dos números e uma última explosão em forma de coração.
+    const waves = [[.5, .5, 0], [.16, .26, 520], [.84, .26, 740], [.1, .65, 960],
+        [.9, .65, 1180], [.3, .85, 1400], [.7, .85, 1620], [.5, .45, 2700]];
+    waves.forEach(([x, y, delay], wave) => {
+        const finale = wave === waves.length - 1;
+        const count = finale ? 120 : wave === 0 ? 72 : 36;
+        for (let i = 0; i < count; i++) {
+            const a = 2 * Math.PI * i / count;
+            const radius = (.6 + Math.random() * .5) * (wave ? .32 : .62);
+            const size = Math.min(width * .028, height * .022);
+            particles.push({
+                x: x * width, y: y * height,
+                dx: finale ? size * 16 * Math.sin(a) ** 3 : width * radius * Math.cos(a),
+                dy: finale ? size * (-13 * Math.cos(a) + 5 * Math.cos(2*a) + 2 * Math.cos(3*a) + Math.cos(4*a))
+                    : height * radius * Math.sin(a),
+                delay: delay + Math.random() * 110,
+                duration: finale ? 3200 : 1500 + Math.random() * 900,
+                spin: (Math.random() - .5) * (finale ? 1 : 5),
+                shape: i % 5 === 0 ? star : heart,
+                color: colors[i % colors.length],
+                size: .35 + Math.random() * (finale ? .55 : 1.1)
+            });
+        }
+    });
+    const started = performance.now();
+    function draw(now) {
+        ctx.clearRect(0, 0, width, height);
+        const elapsed = now - started;
+        let active = false;
+        for (const p of particles) {
+            const t = (elapsed - p.delay) / p.duration;
+            if (t >= 1) continue;
+            active = true;
+            if (t < 0) continue;
+            const spread = 1 - (1 - t) ** 5;
+            const zoom = p.size * Math.min(1, t * 10);
+            ctx.save();
+            ctx.translate(p.x + p.dx * spread, p.y + p.dy * spread + height * .32 * t ** 3);
+            ctx.rotate(p.spin * t);
+            ctx.scale(zoom, zoom);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.min(.95, (1 - t) * 2.4);
+            ctx.fill(p.shape);
+            ctx.restore();
+        }
+        if (active) celebrationFrame = requestAnimationFrame(draw);
+    }
+    celebrationFrame = requestAnimationFrame(draw);
+}
+celebration.addEventListener('close', () => {
+    cancelAnimationFrame(celebrationFrame);
+    burst.width = 0;
+    if (datingStart) document.getElementById('dating').scrollIntoView({ block: 'center' });
+});
+document.getElementById('proposal-close').addEventListener('click', () => proposal.close());
+document.getElementById('proposal-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!proposal.open || datingStart) return;
+    clickedAt = new Date();
+    proposal.close();
+    showDating(clickedAt, true);
+    saveDating();
+    celebrate();
+});
 const datingStatus = document.getElementById('dating-status');
 const discardDating = document.getElementById('discard-dating');
 const datingConfirm = document.getElementById('dating-confirm');
@@ -332,20 +418,19 @@ function askDatingDiscard(stamp, pending) {
 }
 
 discardDating.addEventListener('click', async () => {
-    if (datingStart || startDating.disabled || !clickedAt) return;
-    if (!await askDatingDiscard(clickedAt.toLocaleString('pt-BR'), true) || datingStart) return;
-    clickedAt = undefined;
-    try { sessionStorage.removeItem(pendingDatingKey); } catch (error) { console.warn(error); }
-    discardDating.hidden = true;
-    startDating.textContent = '♡ Registrar entrega da aliança';
-    datingStatus.textContent = '';
+    const pending = clickedAt;
+    if (!pending || startDating.disabled) return;
+    if (!await askDatingDiscard(pending.toLocaleString('pt-BR'), true) || clickedAt !== pending) return;
+    clearDating();
+    milestones.open = true;
+    prepareDating.focus();
 });
 const datingGrid = document.getElementById('dating-counter');
 let datingStart;
 let clickedAt;
 const pendingDatingKey = 'entrega-alianca-pendente';
 try {
-    const savedAt = sessionStorage.getItem(pendingDatingKey);
+    const savedAt = localStorage.getItem(pendingDatingKey);
     if (savedAt && Number.isFinite(Date.parse(savedAt))) clickedAt = new Date(savedAt);
 } catch (error) {
     console.warn(error);
@@ -356,6 +441,10 @@ for (const box of document.querySelectorAll('#counter .time-box')) {
     const value = copy.querySelector('span');
     value.id = 'dating-' + value.id;
     datingGrid.appendChild(copy);
+    const tile = copy.cloneNode(true);
+    tile.querySelector('span').id = 'party-' + box.querySelector('span').id;
+    tile.style.setProperty('--order', celebrationClock.childElementCount);
+    celebrationClock.appendChild(tile);
 }
 
 function elapsedParts(start, now) {
@@ -379,18 +468,25 @@ function updateCounter() {
     updateMilestones(now);
     renderCounter(startDate, now);
     if (datingStart) renderCounter(datingStart, now, 'dating-');
+    if (celebration.open && datingStart) renderCounter(datingStart, now, 'party-');
 }
 
 setInterval(updateCounter, 1000);
 updateCounter();
 
-function showDating(date) {
-    try { sessionStorage.removeItem(pendingDatingKey); } catch (error) { console.warn(error); }
+function showDating(date, pending = false) {
+    if (proposal.open) proposal.close();
+    if (!pending) {
+        clickedAt = undefined;
+        try { localStorage.removeItem(pendingDatingKey); } catch (error) { console.warn(error); }
+    }
+    resetDating.hidden = pending;
+    discardDating.hidden = startDating.hidden = !pending;
+    prepareDating.hidden = true;
+    datingStatus.textContent = pending ? 'Aguardando sincronização neste aparelho.' : '';
     if (datingStart?.getTime() === date.getTime()) return;
     datingRows = buildMilestones(datingMilestones, date);
     datingStart = date;
-    discardDating.hidden = prepareDating.hidden = startDating.hidden = true;
-    datingStatus.textContent = '';
     const stamp = document.getElementById('dating-date');
     stamp.dateTime = date.toISOString();
     const localTime = date.toLocaleString('pt-BR', {
@@ -418,7 +514,8 @@ function clearDating() {
     datingMilestones.open = false;
     document.getElementById('dating').hidden = true;
     startDating.disabled = false;
-    startDating.textContent = '♡ Registrar entrega da aliança';
+    try { localStorage.removeItem(pendingDatingKey); } catch (error) { console.warn(error); }
+    if (celebration.open) celebration.close();
     prepareDating.hidden = false;
     resetError.textContent = '';
 }
@@ -454,8 +551,11 @@ resetDating.addEventListener('click', () => {
     });
 });
 
+if (clickedAt) showDating(clickedAt, true);
 datingRef.onSnapshot(snapshot => {
+    if (snapshot.metadata.hasPendingWrites) return;
     if (snapshot.exists) showDating(readDatingDate(snapshot));
+    else if (clickedAt) return;
     else if (datingStart) clearDating();
     else if (startDating.hidden) prepareDating.hidden = false;
 }, error => {
@@ -463,52 +563,44 @@ datingRef.onSnapshot(snapshot => {
     datingStatus.textContent = 'Não foi possível carregar o segundo contador. Recarregue a página.';
 });
 
-prepareDating.addEventListener('click', () => openPasswordModal('dating', () => {
-    if (datingStart) return;
-    milestones.open = false;
-    prepareDating.hidden = true;
-    startDating.hidden = false;
-    startDating.focus();
-    datingStatus.textContent = 'O próximo toque em “Registrar entrega da aliança” vai registrar a data e a hora.';
-    if (clickedAt) {
-        discardDating.hidden = false;
-        startDating.textContent = 'Tentar salvar novamente';
-        datingStatus.textContent = 'Horário pendente: ' + clickedAt.toLocaleString('pt-BR');
-    }
-}));
+prepareDating.addEventListener('click', () => {
+    if (!datingStart) proposal.showModal();
+});
+startDating.addEventListener('click', () => openPasswordModal('dating', saveDating));
 
-startDating.addEventListener('click', async () => {
-    if (datingStart || startDating.disabled) return;
-    clickedAt ??= new Date();
-    try { sessionStorage.setItem(pendingDatingKey, clickedAt.toISOString()); } catch (error) { console.warn(error); }
+async function saveDating() {
+    if (!clickedAt || startDating.disabled) return;
+    const instant = clickedAt;
+    let stored = false;
+    try {
+        localStorage.setItem(pendingDatingKey, instant.toISOString());
+        stored = true;
+    } catch (error) { console.warn(error); }
     startDating.disabled = true;
     discardDating.hidden = true;
-    datingStatus.textContent = 'Salvando o horário da entrega da aliança…';
+    datingStatus.textContent = 'Sincronizando o horário do sim…';
     try {
         const saved = await db.runTransaction(async transaction => {
             const snapshot = await transaction.get(datingRef);
             if (snapshot.exists) return readDatingDate(snapshot);
-            // Mesmo formato da capa, sem timestamp para não entrar na galeria.
             transaction.set(datingRef, {
                 image: '',
                 date: 'entrega-alianca',
-                desc: clickedAt.toISOString()
+                desc: instant.toISOString()
             });
-            return clickedAt;
+            return instant;
         });
-        showDating(saved);
+        if (clickedAt === instant) showDating(saved);
     } catch (error) {
-        console.error(error);
-        if (datingStart) return;
-        const reason = error.code === 'permission-denied'
-            ? 'O Firebase negou a gravação. Verifique as regras do Firestore.'
-            : 'Não foi possível salvar. Verifique a conexão e tente novamente.';
-        datingStatus.textContent = reason + ' (' + (error.code || error.message) + ') Horário pendente: ' + clickedAt.toLocaleString('pt-BR');
-        startDating.textContent = 'Tentar salvar novamente';
-        startDating.disabled = false;
+        if (clickedAt !== instant) return;
+        datingStatus.textContent = stored
+            ? 'Horário salvo só neste aparelho. Sincronize para aparecer nos dois celulares.'
+            : 'Horário salvo só nesta página. Sincronize antes de fechar.';
         discardDating.hidden = false;
+    } finally {
+        startDating.disabled = false;
     }
-});
+}
 
 // --- COMPRESSÃO DA IMAGEM NO NAVEGADOR ---
 function compressImage(file, maxWidth = 800, quality = 0.7) {
