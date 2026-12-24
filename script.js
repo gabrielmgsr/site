@@ -434,15 +434,59 @@ celebration.addEventListener('close', () => {
     burst.width = 0;
     if (datingStart) document.getElementById('dating').scrollIntoView({ block: 'center' });
 });
-document.getElementById('proposal-close').addEventListener('click', () => proposal.close());
+const proposalTitle = document.getElementById('proposal-title');
+const proposalSteps = document.getElementById('proposal-steps');
+const proposalYes = proposal.querySelector('button[type="submit"]');
+const proposalClose = document.getElementById('proposal-close');
+const questions = [
+    proposalTitle.textContent,
+    'Se você disse sim, é porque quer me conhecer ainda mais?',
+    'E se quer me conhecer ainda mais, quer conhecer minha família também?',
+    'Se quer conhecer minha família, é porque quer dar mais um passo no nosso relacionamento?',
+    'E se a gente der esse passo, você quer morar comigo um dia?',
+    'Se quer morar comigo, então quer casar comigo também, né?',
+    'E se quer casar comigo, quer envelhecer ao meu lado e ver nós dois bem velhinhos, ainda de mãos dadas?'
+];
+let questionIndex = 0;
+let firstYes;
+let proposalTimer;
+let nextAnswerAt = 0;
+for (const question of questions) proposalSteps.appendChild(document.createElement('span'));
+
+function displayQuestion() {
+    const finished = questionIndex === questions.length;
+    proposal.classList.toggle('final-message', finished);
+    proposalTitle.textContent = finished ? 'Amanda, é tudo isso que eu quero viver com você. ♡' : questions[questionIndex];
+    proposalSteps.hidden = proposalYes.hidden = proposalClose.hidden = finished;
+    Array.from(proposalSteps.children).forEach((dot, i) => {
+        dot.classList.toggle('filled', i <= questionIndex);
+    });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        proposalTitle.animate([
+            { opacity: 0, transform: 'translateY(10px)' },
+            { opacity: 1, transform: 'translateY(0)' }
+        ], { duration: finished ? 700 : 320, easing: 'ease-out' });
+    }
+}
+
+proposalClose.addEventListener('click', () => proposal.close());
+proposal.addEventListener('close', () => clearTimeout(proposalTimer));
 document.getElementById('proposal-form').addEventListener('submit', event => {
     event.preventDefault();
-    if (!proposal.open || datingStart) return;
-    clickedAt = counterNow();
-    proposal.close();
+    if (!proposal.open || datingStart || questionIndex >= questions.length || performance.now() < nextAnswerAt) return;
+    if (questionIndex === 0) firstYes = counterNow();
+    nextAnswerAt = performance.now() + 350;
+    questionIndex++;
+    displayQuestion();
+    if (questionIndex < questions.length) return;
+    clickedAt = firstYes;
     showDating(clickedAt, true);
     saveDating();
-    celebrate();
+    proposalTimer = setTimeout(() => {
+        if (!proposal.open || !datingStart) return;
+        proposal.close();
+        celebrate();
+    }, 5000);
 });
 const datingStatus = document.getElementById('dating-status');
 const discardDating = document.getElementById('discard-dating');
@@ -534,7 +578,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', syncClock);
 
 function showDating(date, pending = false) {
-    if (proposal.open) proposal.close();
+    if (proposal.open && (questionIndex < questions.length || date.getTime() !== firstYes.getTime())) proposal.close();
     if (!pending) {
         clickedAt = undefined;
         try { localStorage.removeItem(pendingDatingKey); } catch (error) { console.warn(error); }
@@ -568,6 +612,7 @@ const resetDating = document.getElementById('reset-dating');
 const resetError = document.getElementById('reset-dating-error');
 
 function clearDating() {
+    if (proposal.open) proposal.close();
     datingStart = clickedAt = undefined;
     datingRows = [];
     datingMilestones.open = false;
@@ -623,7 +668,11 @@ datingRef.onSnapshot(snapshot => {
 });
 
 prepareDating.addEventListener('click', () => {
-    if (!datingStart) proposal.showModal();
+    if (datingStart) return;
+    questionIndex = 0;
+    nextAnswerAt = 0;
+    displayQuestion();
+    proposal.showModal();
 });
 startDating.addEventListener('click', () => openPasswordModal('dating', saveDating));
 
