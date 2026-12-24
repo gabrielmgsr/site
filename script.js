@@ -236,9 +236,51 @@ auth.onAuthStateChanged((user) => {
 });
 
 // 24 de Agosto de 2026 (mês começa em 0: 7 = Agosto)
-const startDate = new Date(2026, 7, 24, 0, 0, 0);
+const startDate = new Date('2026-08-24T00:00:00-04:00');
+const utcOffset = 4 * 3600000;
+const calendarTime = date => new Date(date.getTime() - utcOffset);
+let serverClock;
+let clockRequest = false;
+
+function counterNow() {
+    return serverClock === undefined ? new Date() : new Date(serverClock + performance.now());
+}
+
+async function syncClock() {
+    if (clockRequest || document.hidden) return;
+    clockRequest = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+        // batchGet fornece readTime mesmo antes de existir um registro da aliança.
+        const root = 'projects/' + firebaseConfig.projectId + '/databases/(default)/documents';
+        const before = performance.now();
+        const response = await fetch('https://firestore.googleapis.com/v1/' + root + ':batchGet', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+                documents: [root + '/momentos/entrega-alianca'],
+                mask: { fieldPaths: ['desc'] }
+            })
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const [result] = await response.json();
+        const after = performance.now();
+        const readTime = Date.parse(result.readTime);
+        if (!Number.isFinite(readTime)) throw new Error('Horário inválido');
+        serverClock = readTime - (before + after) / 2;
+        updateCounter();
+    } catch (error) {
+        console.warn('Não foi possível atualizar o relógio do Firebase.', error);
+    } finally {
+        clearTimeout(timeout);
+        clockRequest = false;
+    }
+}
 const milestones = document.getElementById('relationship-milestones');
 const milestoneFormat = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'Etc/GMT+4',
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
 });
 const monthMilestones = Array.from({ length: 11 }, (_, index) => {
@@ -250,10 +292,11 @@ const yearMilestones = Array.from({ length: 80 }, (_, index) => {
     return { months: years * 12, label: years === 1 ? '1 ano' : `${years} anos` };
 });
 function anniversary(start, offset) {
-    const date = new Date(start);
-    date.setMonth(start.getMonth() + offset + 1, 0);
-    date.setDate(Math.min(start.getDate(), date.getDate()));
-    return date;
+    const date = calendarTime(start);
+    const day = date.getUTCDate();
+    date.setUTCMonth(date.getUTCMonth() + offset + 1, 0);
+    date.setUTCDate(Math.min(day, date.getUTCDate()));
+    return new Date(date.getTime() + utcOffset);
 }
 
 function buildMilestones(panel, start) {
@@ -278,7 +321,7 @@ const datingMilestones = document.getElementById('dating-milestones');
 const meetingRows = buildMilestones(milestones, startDate);
 let datingRows = [];
 
-function updateMilestones(now = new Date()) {
+function updateMilestones(now = counterNow()) {
     if (milestones.open) updateCountdowns(meetingRows, now);
     if (datingMilestones.open) updateCountdowns(datingRows, now);
 }
@@ -297,11 +340,12 @@ function updateCountdowns(milestoneRows, now) {
     });
 }
 
-function positionMilestones(details, rows, now = new Date()) {
+function positionMilestones(details, rows, now = counterNow()) {
     if (!details.open || !rows.length) return;
     updateCountdowns(rows, now);
     // Mantém o marco deste mês no topo mesmo depois do dia do aniversário.
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const local = calendarTime(now);
+    const monthStart = new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1, 4));
     const current = rows.find(({ date }) => date >= monthStart) || rows[rows.length - 1];
     const panel = details.querySelector('.milestones-panel');
     panel.scrollTop += current.row.getBoundingClientRect().top
@@ -394,7 +438,7 @@ document.getElementById('proposal-close').addEventListener('click', () => propos
 document.getElementById('proposal-form').addEventListener('submit', event => {
     event.preventDefault();
     if (!proposal.open || datingStart) return;
-    clickedAt = new Date();
+    clickedAt = counterNow();
     proposal.close();
     showDating(clickedAt, true);
     saveDating();
@@ -449,7 +493,9 @@ for (const box of document.querySelectorAll('#counter .time-box')) {
 
 function elapsedParts(start, now) {
     if (now < start) return [0, 0, 0, 0, 0, 0];
-    let months = (now.getFullYear() - start.getFullYear()) * 12 + now.getMonth() - start.getMonth();
+    const from = calendarTime(start);
+    const to = calendarTime(now);
+    let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
     if (anniversary(start, months) > now) months--;
     const seconds = Math.floor((now - anniversary(start, months)) / 1000);
     return [Math.floor(months / 12), months % 12, Math.floor(seconds / 86400),
@@ -463,16 +509,29 @@ function renderCounter(start, now, prefix = '') {
     });
 }
 
+let counterTimer;
 function updateCounter() {
-    const now = new Date();
+    clearTimeout(counterTimer);
+    const now = counterNow();
     updateMilestones(now);
     renderCounter(startDate, now);
     if (datingStart) renderCounter(datingStart, now, 'dating-');
     if (celebration.open && datingStart) renderCounter(datingStart, now, 'party-');
+    const nextSecond = 1000 - now.getMilliseconds();
+    const nextDatingSecond = datingStart ? 1000 - ((now - datingStart) % 1000 + 1000) % 1000 : 1000;
+    counterTimer = setTimeout(updateCounter, Math.min(nextSecond, nextDatingSecond) + 5);
 }
 
-setInterval(updateCounter, 1000);
 updateCounter();
+syncClock();
+setInterval(syncClock, 15 * 60 * 1000);
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        updateCounter();
+        syncClock();
+    }
+});
+window.addEventListener('online', syncClock);
 
 function showDating(date, pending = false) {
     if (proposal.open) proposal.close();
