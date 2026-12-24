@@ -28,9 +28,19 @@
         previous.disabled = next.disabled = tracks.length < 2;
     }
 
-    function playTrack() {
+    function retryAutoplay(event) {
+        if (play.contains(event.target) || !audio.paused || !currentTrack) return;
+        document.removeEventListener('click', retryAutoplay, true);
+        playTrack(true);
+    }
+
+    function playTrack(automatic = false) {
         const requestedTrack = currentTrack;
         audio.play().catch((error) => {
+            if (automatic && error.name === 'NotAllowedError' && currentTrack === requestedTrack) {
+                document.addEventListener('click', retryAutoplay, true);
+                return;
+            }
             if (error.name !== 'AbortError' && currentTrack === requestedTrack) {
                 title.textContent = `Falha ao tocar: ${requestedTrack.title}`;
             }
@@ -63,6 +73,7 @@
     previous.addEventListener('click', () => stepTrack(-1));
     next.addEventListener('click', () => stepTrack(1));
     play.addEventListener('click', () => {
+        document.removeEventListener('click', retryAutoplay, true);
         if (audio.paused || audio.ended) {
             title.textContent = currentTrack.title;
             playTrack();
@@ -109,7 +120,9 @@
         updateControls();
     });
 
-    loadTracks().catch((error) => {
+    loadTracks().then(() => {
+        if (currentTrack) playTrack(true);
+    }).catch((error) => {
         console.error('Falha ao carregar músicas:', error);
         title.textContent = 'Músicas indisponíveis';
     }).finally(() => {
