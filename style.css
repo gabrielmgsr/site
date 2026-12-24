@@ -1126,18 +1126,6 @@ body {
     background: linear-gradient(120deg, #352631, #2b2028);
     border-color: #673747;
 }
-.reminders {
-    margin: 0 var(--section-gutter);
-    padding: 14px;
-    border: 1px solid #573446;
-    border-radius: 18px;
-    background: #2b2028;
-    color: var(--rose-light);
-    text-align: center;
-}
-.reminders summary { cursor: pointer; font-weight: 600; }
-.reminders p { margin-top: 8px; font-size: .85rem; color: var(--ink); }
-.reminders .dating-button { font-size: .88rem; }
 #reset-dating {
     display: block;
     margin: 4px 10px 0 auto;
