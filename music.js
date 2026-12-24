@@ -6,6 +6,7 @@
     const previous = byId('music-prev');
     const next = byId('music-next');
     const play = byId('music-play');
+    const unlock = byId('music-unlock');
     const repeat = byId('music-repeat');
     const progress = byId('music-progress');
     let tracks = [];
@@ -28,9 +29,18 @@
         previous.disabled = next.disabled = tracks.length < 2;
     }
 
-    function retryAutoplay(event) {
-        if (play.contains(event.target) || !audio.paused || !currentTrack) return;
+    let waitingForGesture = true;
+    function stopAutoplay() {
+        waitingForGesture = false;
+        audio.autoplay = false;
+        unlock.hidden = true;
         document.removeEventListener('click', retryAutoplay, true);
+        document.removeEventListener('touchend', retryAutoplay, true);
+    }
+
+    function retryAutoplay(event) {
+        if (!waitingForGesture || play.contains(event.target) || !audio.paused || !currentTrack) return;
+        if (event.type === 'touchend' && unlock.contains(event.target)) return;
         playTrack(true);
     }
 
@@ -38,7 +48,7 @@
         const requestedTrack = currentTrack;
         audio.play().catch((error) => {
             if (automatic && error.name === 'NotAllowedError' && currentTrack === requestedTrack) {
-                document.addEventListener('click', retryAutoplay, true);
+                if (waitingForGesture && audio.paused) unlock.hidden = false;
                 return;
             }
             if (error.name !== 'AbortError' && currentTrack === requestedTrack) {
@@ -73,7 +83,7 @@
     previous.addEventListener('click', () => stepTrack(-1));
     next.addEventListener('click', () => stepTrack(1));
     play.addEventListener('click', () => {
-        document.removeEventListener('click', retryAutoplay, true);
+        stopAutoplay();
         if (audio.paused || audio.ended) {
             title.textContent = currentTrack.title;
             playTrack();
@@ -98,21 +108,18 @@
     });
 
     async function loadTracks() {
-        if (location.protocol === 'file:') {
-            tracks = [{ title: audio.dataset.title, url: audio.src }];
-            selectTrack(tracks[0]);
-            return;
-        }
+        if (location.protocol === 'file:') return;
         const playlistUrl = new URL('musicas/playlist.json', document.baseURI);
         const response = await fetch(playlistUrl, { cache: 'no-cache' });
         if (!response.ok) throw new Error('Falha ao carregar a lista de músicas');
 
         const playlist = await response.json();
-        tracks = playlist.map(({ title, file }) => ({
+        const extraTracks = playlist.map(({ title, file }) => ({
             title,
             url: new URL(encodeURIComponent(file), playlistUrl).href
         }));
-        selectTrack(tracks[0] || null);
+        tracks.push(...extraTracks.filter(track => track.url !== currentTrack.url));
+        updateControls();
     }
 
     audio.addEventListener('error', () => {
@@ -120,12 +127,16 @@
         updateControls();
     });
 
-    loadTracks().then(() => {
-        if (currentTrack) playTrack(true);
-    }).catch((error) => {
-        console.error('Falha ao carregar músicas:', error);
-        title.textContent = 'Músicas indisponíveis';
-    }).finally(() => {
-        window.dispatchEvent(new Event('site-music-ready'));
-    });
+    // A faixa inicial já está no HTML. Não reinicie o áudio ao receber a playlist.
+    currentTrack = { title: audio.dataset.title, url: audio.src };
+    tracks.push(currentTrack);
+    title.textContent = currentTrack.title;
+    updateControls();
+    audio.addEventListener('playing', stopAutoplay, { once: true });
+    document.addEventListener('click', retryAutoplay, true);
+    document.addEventListener('touchend', retryAutoplay, { capture: true, passive: true });
+    if (audio.paused) playTrack(true);
+    else stopAutoplay();
+    window.dispatchEvent(new Event('site-music-ready'));
+    loadTracks().catch(error => console.warn('Playlist indisponível:', error));
 })();
