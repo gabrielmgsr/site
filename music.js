@@ -96,7 +96,15 @@
             title,
             url: new URL(encodeURIComponent(file), playlistUrl).href
         }));
-        selectTrack(tracks[0] || null);
+        if (tracks.length) {
+            selectTrack(tracks[0]);
+        } else {
+            title.textContent = 'Lisboa · ANAVITÓRIA e Lenine';
+            progress.hidden = true;
+            byId('musica').querySelector('.music-controls').replaceWith(
+                byId('lisboa-player').content.cloneNode(true)
+            );
+        }
     }
 
     audio.addEventListener('error', () => {

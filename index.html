@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>Amanda &amp; Marcos</title>
     <link rel="manifest" href="app.webmanifest">
-    <link rel="stylesheet" href="style.css?v=avisos-1">
+    <link rel="stylesheet" href="style.css?v=lisboa-1">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Great+Vibes&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -169,6 +169,14 @@
                     <button type="button" id="music-repeat" aria-label="Repetir esta música" title="Repetir esta música" aria-pressed="false" disabled>↻</button>
                 </div>
                 <audio id="music-audio" preload="none"></audio>
+                <template id="lisboa-player">
+                    <iframe class="music-video" title="Lisboa — ANAVITÓRIA e Lenine, primeiro refrão"
+                        src="https://www.youtube-nocookie.com/embed/o3-lzz60iTQ?start=62&amp;end=83&amp;playsinline=1"
+                        loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+                        allow="encrypted-media; picture-in-picture; fullscreen"></iframe>
+                    <a class="music-link" href="https://www.youtube.com/watch?v=o3-lzz60iTQ&amp;t=62s"
+                        target="_blank" rel="noopener">Ouvir no YouTube a partir de 1:02 ↗</a>
+                </template>
             </section>
         </div>
 
@@ -383,7 +391,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-functions-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
     <script src="notifications.js"></script>
-    <script src="music.js?v=carregando-2"></script>
+    <script src="music.js?v=lisboa-1"></script>
     <script src="cover.js?v=carregando-1"></script>
 </body>
 </html>

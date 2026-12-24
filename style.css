@@ -1280,6 +1280,18 @@ body {
 .music-player-info h2 { color: var(--rose-light); font-size: clamp(1.05rem, 3.7vw, 1.35rem); }
 .music-player-info #music-title { color: var(--muted); font-weight: 400; }
 #music-progress { display: block; width: 100%; height: 19px; margin-top: 6px; accent-color: var(--rose); }
+#music-progress[hidden] { display: none; }
+.music-video {
+    display: block;
+    width: min(100%, 640px);
+    aspect-ratio: 16 / 9;
+    min-height: 200px;
+    margin: 16px auto 10px;
+    border: 0;
+    border-radius: 14px;
+    background: #100d10;
+}
+.music-link { display: block; text-align: center; font-size: .85rem; color: var(--rose-light); }
 #music-progress:disabled { opacity: .5; }
 .site-shell .music-controls { justify-content: center; gap: clamp(6px, 3vw, 18px); margin-top: 10px; }
 .site-shell .music-controls button { flex: 0 1 52px; border: 0; border-radius: 50%; color: var(--rose-light); background: transparent; }
